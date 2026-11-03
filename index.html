@@ -1,0 +1,757 @@
+<title>Hán Ngữ Tài Chính</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@600;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-column phone app. Home = passbook-style "today" card + 8-lesson route; lesson = sticky progress header, step card, fixed action bar / feedback sheet. */
+:root{
+  --bg:#EDF2F0; --surface:#FFFFFF; --surface-2:#E2EBE7; --ink:#14201D; --muted:#5A6A66; --line:#D2DDD9;
+  --jade:#0D6B59; --jade-ink:#FFFFFF; --jade-soft:#D4E9E2;
+  --seal:#C23A2B; --seal-ink:#FFF6F2; --gold:#A87A1E;
+  --ok:#1C844B; --ok-soft:#DCF1E4; --bad:#B3263A; --bad-soft:#F8E1E4;
+  --t1:#C8372D; --t2:#C2740A; --t3:#22834D; --t4:#2C62C9; --t5:#7A8885;
+  --f-ui:"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-hz:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --f-py:"Noto Sans","Helvetica Neue",Arial,sans-serif;
+  --r:16px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E1513; --surface:#16201D; --surface-2:#1E2A27; --ink:#E4EDEA; --muted:#93A39F; --line:#2A3833;
+  --jade:#3DB596; --jade-ink:#05211A; --jade-soft:#183D33;
+  --seal:#DF5747; --seal-ink:#FFF4EF; --gold:#D9AE55;
+  --ok:#4CC383; --ok-soft:#153526; --bad:#F06A7C; --bad-soft:#3B1A21;
+  --t1:#F2705F; --t2:#F0A845; --t3:#5BCB8A; --t4:#77A6FF; --t5:#8E9C99; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0E1513; --surface:#16201D; --surface-2:#1E2A27; --ink:#E4EDEA; --muted:#93A39F; --line:#2A3833;
+  --jade:#3DB596; --jade-ink:#05211A; --jade-soft:#183D33;
+  --seal:#DF5747; --seal-ink:#FFF4EF; --gold:#D9AE55;
+  --ok:#4CC383; --ok-soft:#153526; --bad:#F06A7C; --bad-soft:#3B1A21;
+  --t1:#F2705F; --t2:#F0A845; --t3:#5BCB8A; --t4:#77A6FF; --t5:#8E9C99; color-scheme:dark }
+
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
+.hz{font-family:var(--f-hz)}
+.pyf{font-family:var(--f-py)}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 40px;display:flex;flex-direction:column;gap:22px}
+
+/* ---------- home ---------- */
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hello{font-size:13px;color:var(--muted);letter-spacing:.02em}
+.brand-zh{font-family:var(--f-hz);font-weight:900;font-size:38px;line-height:1.1;letter-spacing:.04em;display:block}
+.brand-vn{font-size:13px;color:var(--muted);font-weight:500}
+.streak{display:flex;align-items:center;gap:8px;font-size:11px;line-height:1.25;color:var(--muted);text-align:left;flex-shrink:0;padding-top:6px}
+.seal-mini{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:20px;border:2px solid var(--line);color:var(--muted);font-variant-numeric:tabular-nums;transform:rotate(-4deg)}
+.streak.on .seal-mini{background:var(--seal);border-color:var(--seal);color:var(--seal-ink)}
+.stats{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.stats b{color:var(--ink);font-size:17px;font-variant-numeric:tabular-nums;margin-right:4px}
+
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.day i{width:100%;max-width:40px;aspect-ratio:1;border-radius:8px;border:1.5px dashed var(--line);display:grid;place-items:center;font-style:normal;font-family:var(--f-hz);font-size:15px}
+.day.on i{background:var(--seal);border:0;color:var(--seal-ink);transform:rotate(-5deg)}
+.day.today span{color:var(--ink);font-weight:700}
+.day.today i{border-style:solid;border-color:var(--jade)}
+
+.pass{background:var(--surface);border-radius:var(--r);overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 30px -18px rgba(10,60,50,.45)}
+.pass-band{background:var(--jade);color:var(--jade-ink);padding:10px 18px;display:flex;justify-content:space-between;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.pass-body{padding:18px 18px 20px;display:flex;flex-direction:column;gap:12px;position:relative;
+  background-image:repeating-linear-gradient(to bottom,transparent 0 33px,var(--line) 33px 34px);background-position:0 54px}
+.pass-no{font-family:var(--f-hz);font-size:15px;color:var(--jade);font-weight:600}
+.pass-title{font-family:var(--f-hz);font-weight:900;font-size:34px;line-height:1.15;margin:0}
+.pass-vn{font-weight:600;margin-top:-6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--f-hz);font-size:16px;background:var(--surface-2);border-radius:999px;padding:3px 11px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:6px 14px;flex-wrap:wrap}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:14px;background:var(--jade);color:var(--jade-ink);font-weight:700;font-size:16px;box-shadow:0 4px 0 color-mix(in srgb,var(--jade) 55%,#000);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--jade) 55%,#000)}
+.btn[disabled]{background:var(--surface-2);color:var(--muted);box-shadow:none;cursor:default}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.pass .stamp-done{position:absolute;right:16px;top:14px}
+
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qbtn{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0}
+.qbtn b{font-size:15px}
+.qbtn span{font-size:12px;color:var(--muted)}
+.qbtn .qz{font-family:var(--f-hz);font-size:24px;color:var(--jade);line-height:1.2}
+.qbtn[disabled]{opacity:.55;cursor:default}
+
+h2.sec{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:700}
+.route{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.urow{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:12px 14px;text-align:left;border-top:1px solid var(--line)}
+.urow:first-child{border-top:0}
+.urow .n{font-family:var(--f-hz);font-size:22px;color:var(--muted);text-align:center}
+.urow .t{min-width:0}
+.urow .t b{font-family:var(--f-hz);font-size:18px;font-weight:600;display:block;line-height:1.3}
+.urow .t span{font-size:13px;color:var(--muted)}
+.urow.next{background:var(--jade-soft)}
+.urow.next .n{color:var(--jade)}
+.seal{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:6px;background:var(--seal);color:var(--seal-ink);font-family:var(--f-hz);font-weight:900;font-size:16px;transform:rotate(-8deg);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--seal-ink) 35%,transparent)}
+.pill{font-size:12px;font-weight:700;color:var(--jade);border:1.5px solid var(--jade);border-radius:999px;padding:2px 9px;white-space:nowrap}
+
+.settings{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:4px 14px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+.srow:first-child{border-top:0}
+.seg{display:flex;background:var(--surface-2);border-radius:10px;padding:3px;gap:2px;flex-shrink:0}
+.seg button{padding:5px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.linkbtn{color:var(--bad);font-weight:600;font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
+.legend span b{font-family:var(--f-py)}
+
+/* ---------- lesson ---------- */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.lhead{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px 8px}
+.lhead-in{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:12px}
+.xbtn{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--muted);flex-shrink:0}
+.bar{flex:1;height:12px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--jade);border-radius:999px;transition:width .35s ease}
+.timer{font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;min-width:42px;text-align:right}
+.combo{font-family:var(--f-hz);font-size:13px;font-weight:900;color:var(--seal-ink);background:var(--seal);border-radius:6px;padding:2px 7px;transform:rotate(-4deg);white-space:nowrap}
+.lbody{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 220px;display:flex;flex-direction:column;gap:16px}
+.kicker{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--jade);font-weight:700}
+.qtitle{font-size:19px;font-weight:700;margin:0;text-wrap:balance}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:14px}
+.center{align-items:center;text-align:center}
+.anim-in{animation:rise .32s ease both}
+@keyframes rise{from{opacity:.001;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.hzw{display:inline-flex;gap:4px;align-items:flex-end;flex-wrap:wrap;justify-content:center}
+.hzc{display:flex;flex-direction:column;align-items:center}
+.hzc .py{font-family:var(--f-py);font-size:15px;font-weight:600;line-height:1.2}
+.hzc .ch{font-family:var(--f-hz);font-weight:900;font-size:64px;line-height:1.1}
+.t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5{color:var(--t5)}
+.plain .hzc .ch{color:var(--ink)}
+.bigsay{display:flex;flex-direction:column;align-items:center;gap:8px;border-radius:14px;padding:8px 12px;align-self:center}
+.bigsay:active{background:var(--surface-2)}
+.spk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--jade);font-weight:600}
+.spk svg{width:18px;height:18px}
+.meaning{font-size:22px;font-weight:700;text-align:center;text-wrap:balance}
+.hv{font-size:13px;color:var(--muted);text-align:center;margin-top:-8px}
+.hv b{color:var(--ink);font-weight:600}
+.ex{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:start;background:var(--surface-2);border-radius:12px;padding:12px;text-align:left;width:100%}
+.ex .playc{width:40px;height:40px;border-radius:50%;background:var(--jade);color:var(--jade-ink);display:grid;place-items:center}
+.ex .playc svg{width:18px;height:18px}
+.ex-zh{font-family:var(--f-hz);font-size:20px;line-height:1.5}
+.ex-zh mark{background:none;color:var(--jade);font-weight:900;border-bottom:2px solid var(--jade)}
+.ex-py{font-family:var(--f-py);font-size:13px;color:var(--muted)}
+.ex-vn{font-size:14px}
+.ex>div{min-width:0}
+
+.opts{display:grid;gap:10px}
+.opts.two{grid-template-columns:1fr 1fr}
+.opt{background:var(--surface);border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;padding:14px;min-height:58px;text-align:left;display:flex;align-items:center;gap:10px;transition:transform .08s;min-width:0}
+.opt:active{transform:translateY(2px)}
+.opt.ok{border-color:var(--ok);background:var(--ok-soft)}
+.opt.bad{border-color:var(--bad);background:var(--bad-soft);animation:shake .35s}
+.opt[disabled]{cursor:default}
+.opt-hz{font-family:var(--f-hz);font-weight:900;font-size:28px;line-height:1.2;width:100%;text-align:center}
+.opt-py{font-family:var(--f-py);font-size:19px;font-weight:600;width:100%;text-align:center}
+.opt-vn{font-size:16px;font-weight:600}
+.opt .rsub{display:block;font-family:var(--f-py);font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
+.opt .rzh{font-family:var(--f-hz);font-size:18px;line-height:1.45}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.listen-btn{width:120px;height:120px;border-radius:50%;background:var(--jade);color:var(--jade-ink);display:grid;place-items:center;margin:6px auto;box-shadow:0 6px 0 color-mix(in srgb,var(--jade) 55%,#000)}
+.listen-btn:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--jade) 55%,#000)}
+.listen-btn svg{width:48px;height:48px}
+.slow{font-size:13px;color:var(--jade);font-weight:600;align-self:center}
+
+.blank-sent{font-family:var(--f-hz);font-size:24px;line-height:1.7;text-align:center}
+.blank{display:inline-block;min-width:2.6em;border-bottom:3px solid var(--jade);color:var(--jade);font-weight:900}
+.prompt-vn{font-size:17px;font-weight:600;margin:0;text-wrap:balance}
+
+.answer-line{min-height:64px;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;align-content:flex-start}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-top:6px}
+.tok{font-family:var(--f-hz);font-size:21px;background:var(--surface);border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;padding:6px 12px;line-height:1.3}
+.tok.used{visibility:hidden}
+
+.match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.match .col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.mt{background:var(--surface);border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;min-height:64px;padding:8px 10px;display:grid;place-items:center;text-align:center;transition:opacity .3s,transform .1s}
+.mt.hzt{font-family:var(--f-hz);font-weight:900;font-size:24px}
+.mt.vnt{font-size:14px;font-weight:600}
+.mt.sel{border-color:var(--jade);background:var(--jade-soft)}
+.mt.done{border-color:var(--ok);background:var(--ok-soft);opacity:.45}
+.mt.bad{border-color:var(--bad);background:var(--bad-soft);animation:shake .35s}
+
+.tip-pat{font-family:var(--f-hz);font-size:26px;font-weight:900;color:var(--jade);margin:0;line-height:1.3}
+.tip p{margin:0}
+
+.dlg-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tg{font-size:13px;font-weight:600;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--muted)}
+.tg[aria-pressed="true"]{border-color:var(--jade);color:var(--jade);background:var(--jade-soft)}
+.tg.play{background:var(--jade);border-color:var(--jade);color:var(--jade-ink);display:inline-flex;gap:6px;align-items:center}
+.tg.play svg{width:14px;height:14px}
+.chat{display:flex;flex-direction:column;gap:10px}
+.bub{max-width:88%;align-self:flex-start;background:var(--surface-2);border-radius:4px 16px 16px 16px;padding:10px 14px;text-align:left;display:flex;flex-direction:column;gap:2px;transition:box-shadow .2s}
+.bub.me{align-self:flex-end;background:var(--jade-soft);border-radius:16px 4px 16px 16px}
+.bub.speaking{box-shadow:0 0 0 2.5px var(--jade)}
+.bub .who{font-size:11.5px;color:var(--muted);font-weight:600}
+.bub .zh{font-family:var(--f-hz);font-size:19px;line-height:1.5}
+.bub .py{font-family:var(--f-py);font-size:12.5px;color:var(--muted)}
+.bub .vn{font-size:13.5px}
+
+/* action bar + feedback sheet */
+.abar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);
+  padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.abar-in{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.abar.ok{background:var(--ok-soft);border-top-color:transparent;animation:sheet .25s ease}
+.abar.bad{background:var(--bad-soft);border-top-color:transparent;animation:sheet .25s ease}
+@keyframes sheet{from{transform:translateY(40%);opacity:.001}to{transform:none;opacity:1}}
+.fb-title{display:flex;align-items:baseline;gap:10px;font-weight:800;font-size:19px}
+.abar.ok .fb-title{color:var(--ok)}
+.abar.bad .fb-title{color:var(--bad)}
+.fb-title .hz{font-size:22px}
+.fb-detail{font-size:14px;line-height:1.5}
+.fb-detail .hz{font-size:19px;font-weight:900}
+.fb-detail .pyf{color:var(--muted);font-size:13px}
+.abar.ok .btn{background:var(--ok);box-shadow:0 4px 0 color-mix(in srgb,var(--ok) 55%,#000);color:var(--surface)}
+.abar.bad .btn{background:var(--bad);box-shadow:0 4px 0 color-mix(in srgb,var(--bad) 55%,#000);color:var(--surface)}
+.hint{font-size:13px;color:var(--muted);text-align:center;padding:8px 0}
+.exitask{display:flex;gap:10px}
+.exitask .btn{min-height:46px}
+
+/* cover / done */
+.cover-no{font-family:var(--f-hz);color:var(--jade);font-size:18px;font-weight:600}
+.cover-zh{font-family:var(--f-hz);font-weight:900;font-size:44px;line-height:1.15}
+.cover-py{font-family:var(--f-py);color:var(--muted);margin-top:-8px}
+.cover-vn{font-size:18px;font-weight:700}
+.big-hz{font-family:var(--f-hz);font-weight:900;font-size:48px;line-height:1.2;letter-spacing:.06em}
+.stamp-big{width:132px;height:132px;border-radius:14px;background:var(--seal);color:var(--seal-ink);display:grid;grid-template-columns:1fr;place-items:center;font-family:var(--f-hz);font-weight:900;font-size:46px;line-height:1;align-self:center;transform:rotate(-8deg);box-shadow:inset 0 0 0 5px color-mix(in srgb,var(--seal-ink) 30%,transparent);animation:stamp .55s cubic-bezier(.2,1.6,.4,1) both;padding:10px;writing-mode:vertical-rl;letter-spacing:.1em}
+@keyframes stamp{0%{transform:scale(2.4) rotate(-20deg);opacity:0}60%{transform:scale(.92) rotate(-8deg);opacity:1}100%{transform:scale(1) rotate(-8deg)}}
+.donegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+.dstat{background:var(--surface-2);border-radius:12px;padding:12px 6px;text-align:center}
+.dstat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.dstat span{font-size:12px;color:var(--muted)}
+.dstat.gold b{color:var(--gold)}
+
+/* word book */
+.wtop{display:flex;align-items:center;gap:10px}
+.wtop h1{font-size:20px;margin:0}
+.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.filters button{flex-shrink:0;font-size:13px;font-weight:600;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--muted)}
+.filters button[aria-pressed="true"]{border-color:var(--jade);background:var(--jade);color:var(--jade-ink)}
+.wlist{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.wrow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);text-align:left}
+.wrow:first-child{border-top:0}
+.wrow .wh{font-family:var(--f-hz);font-size:24px;font-weight:900;line-height:1.2}
+.wrow .wm{min-width:0}
+.wrow .wm b{display:block;font-family:var(--f-py);font-size:13px;font-weight:600}
+.wrow .wm span{font-size:14px}
+.wrow .wm small{display:block;font-size:12px;color:var(--muted)}
+.lvl{display:flex;gap:2px}
+.lvl i{width:5px;height:16px;border-radius:2px;background:var(--surface-2)}
+.lvl i.on{background:var(--jade)}
+
+#fx{position:fixed;inset:0;pointer-events:none;z-index:50;width:100%;height:100%}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:380px){.hzc .ch{font-size:52px}.brand-zh{font-size:32px}.pass-title{font-size:28px}}
+/* pinyin-first + Taiwan additions */
+.tw{--f-hz:"Noto Serif TC","Noto Serif SC","PingFang TC","Songti TC",serif}
+.brand-py{font-family:var(--f-py);font-size:13px;color:var(--jade);font-weight:600;letter-spacing:.02em;display:block}
+.chip.pyf{font-family:var(--f-py);font-size:14px;font-weight:500}
+.ow{display:flex;flex-direction:column;align-items:center;width:100%;gap:2px}
+.ow-hz{font-family:var(--f-hz);font-weight:900;font-size:26px;line-height:1.2}
+.ow-py{font-family:var(--f-py);font-size:13px;color:var(--muted);order:2}
+.pyfirst .ow-py{order:0;font-size:19px;font-weight:600;color:var(--ink)}
+.pyfirst .ow-hz{order:2;font-size:17px;font-weight:600;color:var(--muted)}
+.mt .ow-hz{font-size:22px}
+.pyfirst .mt .ow-py{font-size:17px}
+.pyfirst .hzc .py{font-size:30px}
+.pyfirst .hzc .ch{font-size:36px;font-weight:600}
+.pyfirst .plain .hzc .ch{font-size:60px;font-weight:900}
+.exb{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ex-py mark{background:none;color:var(--jade);font-weight:700}
+.pyfirst .ex-py{order:-1;font-size:16px;color:var(--ink);font-weight:500;line-height:1.5}
+.pyfirst .ex-zh{font-size:16px;color:var(--muted)}
+.bub .who{order:0}.bub .zh{order:1}.bub .py{order:2}.bub .vn{order:3}
+.pyfirst .bub .py{order:1;font-size:16px;color:var(--ink);font-weight:500}
+.pyfirst .bub .zh{order:2;font-size:15px;color:var(--muted)}
+.rb{display:flex;flex-direction:column}
+.pyfirst .rb .rsub{order:-1;font-size:16px;color:var(--ink);font-weight:500;margin:0 0 2px}
+.pyfirst .rb .rzh{font-size:15px;color:var(--muted)}
+.tok{display:flex;flex-direction:column;align-items:center;font-family:var(--f-ui);font-size:inherit}
+.tk-hz{font-family:var(--f-hz);font-size:21px;line-height:1.3}
+.tk-py{font-family:var(--f-py);font-size:12px;color:var(--muted);order:2}
+.pyfirst .tk-py{order:0;font-size:16px;color:var(--ink);font-weight:600}
+.pyfirst .tk-hz{font-size:15px;color:var(--muted)}
+.fillwrap{display:flex;flex-direction:column;gap:6px;text-align:center}
+.fill-py{font-family:var(--f-py);font-size:15px;color:var(--muted);order:2;line-height:1.7}
+.pyfirst .fill-py{order:0;font-size:19px;color:var(--ink);font-weight:500}
+.pyfirst .blank-sent{order:1;font-size:17px;color:var(--muted)}
+.fill-py .blank{font-family:var(--f-py)}
+.pyin{width:100%;font:600 22px var(--f-py);text-align:center;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.pyin:focus{outline:none;border-color:var(--jade)}
+.wm b span{font-family:var(--f-py)}
+.pyfirst .wm b{font-size:16px}
+
+:root{--heart:#E23E62;--heart-2:#F28AA4}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--heart:#FF6B8B;--heart-2:#FFB0C2}}
+:root[data-theme="dark"]{--heart:#FF6B8B;--heart-2:#FFB0C2}
+.fxl{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.fh{position:absolute;left:0;top:0;width:var(--s);height:var(--s);will-change:transform,opacity}
+.fh svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.15))}
+.fh.pop{animation:hpop var(--d) cubic-bezier(.15,.8,.3,1) forwards}
+.fh.rise{animation:hrise var(--d) ease-out forwards}
+@keyframes hpop{0%{transform:translate(var(--x),var(--y)) scale(.2);opacity:1}70%{opacity:1}100%{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy))) scale(1) rotate(var(--r));opacity:0}}
+@keyframes hrise{0%{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}12%{opacity:1;transform:translate(var(--x),calc(var(--y) - 20px)) scale(1)}50%{transform:translate(calc(var(--x) + var(--dx)*.4),calc(var(--y) - var(--h)*.5)) scale(1.05) rotate(calc(var(--r)*-1))}100%{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) - var(--h))) scale(1.15) rotate(var(--r));opacity:0}}
+.fxt{position:absolute;left:0;top:0;transform:translate(var(--x),var(--y));font:800 20px var(--f-ui);color:var(--gold);text-shadow:0 1px 0 var(--surface);animation:ftxt var(--d) ease-out forwards;white-space:nowrap}
+@keyframes ftxt{0%{transform:translate(calc(var(--x) - 50%),var(--y)) scale(.6);opacity:0}20%{opacity:1;transform:translate(calc(var(--x) - 50%),calc(var(--y) - 14px)) scale(1.15)}100%{transform:translate(calc(var(--x) - 50%),calc(var(--y) - 70px)) scale(1);opacity:0}}
+.fxstamp{position:absolute;left:50%;top:38%;font-family:var(--f-hz);font-weight:900;font-size:30px;color:var(--seal-ink);background:var(--seal);border-radius:12px;padding:10px 18px;box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--seal-ink) 30%,transparent),0 12px 30px -10px rgba(0,0,0,.4);animation:fstamp var(--d) cubic-bezier(.2,1.5,.4,1) forwards;white-space:nowrap}
+.fxstamp b{font-family:var(--f-ui);margin-left:6px}
+@keyframes fstamp{0%{transform:translate(-50%,-50%) scale(2.2) rotate(-18deg);opacity:0}25%{transform:translate(-50%,-50%) scale(.95) rotate(-8deg);opacity:1}75%{transform:translate(-50%,-50%) scale(1) rotate(-8deg);opacity:1}100%{transform:translate(-50%,-60%) scale(1) rotate(-8deg);opacity:0}}
+</style>
+
+<div id="app"></div>
+<canvas id="fx"></canvas>
+<div id="fxl" class="fxl" aria-hidden="true"></div>
+
+<script>
+/* =================== CONTENT (built: cn = giản thể/Đại lục, tw = phồn thể/Đài Loan) =================== */
+const DATA={"cn":[{"id":1,"zh":"银行业务","py":"yínháng yèwù","vn":"Nghiệp vụ ngân hàng","scene":"Quầy giao dịch đông khách vì lãi suất tiền gửi đang tốt.","words":[{"h":"账户","p":"zhàng hù","hv":"trướng hộ","v":"tài khoản","e":"我/想/开/一个/银行/账户。","ep":"Wǒ xiǎng kāi yí ge yínháng zhànghù.","ev":"Tôi muốn mở một tài khoản ngân hàng.","ea":[],"tp":["Wǒ","xiǎng","kāi","yí ge","yínháng","zhànghù"]},{"h":"存款","p":"cún kuǎn","hv":"tồn khoản","v":"tiền gửi; gửi tiền","e":"这个/月/的/存款/增加/了。","ep":"Zhège yuè de cúnkuǎn zēngjiā le.","ev":"Tiền gửi tháng này đã tăng.","ea":[],"tp":["Zhège","yuè","de","cúnkuǎn","zēngjiā","le"]},{"h":"取款","p":"qǔ kuǎn","hv":"thủ khoản","v":"rút tiền","e":"他/去/银行/取款/了。","ep":"Tā qù yínháng qǔkuǎn le.","ev":"Anh ấy đi ngân hàng rút tiền rồi.","ea":[],"tp":["Tā","qù","yínháng","qǔkuǎn","le"]},{"h":"转账","p":"zhuǎn zhàng","hv":"chuyển trướng","v":"chuyển khoản","e":"我/已经/给/你/转账/了。","ep":"Wǒ yǐjīng gěi nǐ zhuǎnzhàng le.","ev":"Tôi đã chuyển khoản cho bạn rồi.","ea":[],"tp":["Wǒ","yǐjīng","gěi","nǐ","zhuǎnzhàng","le"]},{"h":"利息","p":"lì xī","hv":"lợi tức","v":"tiền lãi","e":"一/年/的/利息/是/多少？","ep":"Yì nián de lìxī shì duōshao?","ev":"Tiền lãi một năm là bao nhiêu?","ea":[],"tp":["Yì","nián","de","lìxī","shì","duōshao"]},{"h":"利率","p":"lì lǜ","hv":"lợi suất","v":"lãi suất","e":"现在/的/存款/利率/比较/低。","ep":"Xiànzài de cúnkuǎn lìlǜ bǐjiào dī.","ev":"Lãi suất tiền gửi hiện nay khá thấp.","ea":[],"tp":["Xiànzài","de","cúnkuǎn","lìlǜ","bǐjiào","dī"]},{"h":"客户","p":"kè hù","hv":"khách hộ","v":"khách hàng","e":"今天/我/要/见/三/个/客户。","ep":"Jīntiān wǒ yào jiàn sān ge kèhù.","ev":"Hôm nay tôi phải gặp ba khách hàng.","ea":["我今天要见三个客户"],"tp":["Jīntiān","wǒ","yào","jiàn","sān","ge","kèhù"]},{"h":"密码","p":"mì mǎ","hv":"mật mã","v":"mật khẩu, mã PIN","e":"请/输入/您/的/密码。","ep":"Qǐng shūrù nín de mìmǎ.","ev":"Xin quý khách nhập mật khẩu.","ea":[],"tp":["Qǐng","shūrù","nín","de","mìmǎ"]}],"tip":{"pat":"A 比 B + tính từ (+ 一点儿)","title":"So sánh hơn","body":"Dùng 比 để so sánh hai thứ. Thêm 一点儿 nếu chênh lệch ít, 多了 nếu chênh nhiều.","zh":"我们的利率比别的银行高一点儿。","py":"Wǒmen de lìlǜ bǐ biéde yínháng gāo yìdiǎnr.","vn":"Lãi suất của chúng tôi cao hơn ngân hàng khác một chút.","note":"Lưu ý: không nói 比…很高. Bỏ 很 sau câu có 比."},"dlg":{"people":{"A":"王经理","B":"阿兰"},"lines":[["A","阿兰，今天客户多吗？","Ā Lán, jīntiān kèhù duō ma?","Lan ơi, hôm nay khách đông không?"],["B","很多，上午有十几个人来开账户。","Hěn duō, shàngwǔ yǒu shí jǐ ge rén lái kāi zhànghù.","Đông lắm, buổi sáng có hơn chục người đến mở tài khoản."],["A","他们为什么都来开账户？","Tāmen wèishénme dōu lái kāi zhànghù?","Sao ai cũng đến mở tài khoản vậy?"],["B","因为我们的存款利率比别的银行高一点儿。","Yīnwèi wǒmen de cúnkuǎn lìlǜ bǐ biéde yínháng gāo yìdiǎnr.","Vì lãi suất tiền gửi của mình cao hơn ngân hàng khác một chút."],["A","太好了！下午记得提醒客户设置密码。","Tài hǎo le! Xiàwǔ jìde tíxǐng kèhù shèzhì mìmǎ.","Tốt quá! Chiều nhớ nhắc khách cài mật khẩu nhé."],["B","好的，没问题。","Hǎo de, méi wèntí.","Vâng, không vấn đề gì ạ."]]}},{"id":2,"zh":"贷款审批","py":"dàikuǎn shěnpī","vn":"Thẩm định khoản vay","scene":"Một hồ sơ vay thế chấp nhà đang chờ duyệt.","words":[{"h":"贷款","p":"dài kuǎn","hv":"thải khoản","v":"khoản vay; cho vay","e":"公司/需要/一/笔/贷款。","ep":"Gōngsī xūyào yì bǐ dàikuǎn.","ev":"Công ty cần một khoản vay.","ea":[],"tp":["Gōngsī","xūyào","yì","bǐ","dàikuǎn"]},{"h":"申请","p":"shēn qǐng","hv":"thân thỉnh","v":"nộp đơn, đăng ký","e":"他/上/周/申请/了/贷款。","ep":"Tā shàng zhōu shēnqǐng le dàikuǎn.","ev":"Tuần trước anh ấy đã nộp hồ sơ vay.","ea":["上周他申请了贷款"],"tp":["Tā","shàng","zhōu","shēnqǐng","le","dàikuǎn"]},{"h":"审批","p":"shěn pī","hv":"thẩm phê","v":"xét duyệt","e":"贷款/审批/需要/三/天。","ep":"Dàikuǎn shěnpī xūyào sān tiān.","ev":"Xét duyệt khoản vay mất ba ngày.","ea":[],"tp":["Dàikuǎn","shěnpī","xūyào","sān","tiān"]},{"h":"抵押","p":"dǐ yā","hv":"để áp","v":"thế chấp","e":"他/用/房子/做/抵押。","ep":"Tā yòng fángzi zuò dǐyā.","ev":"Anh ấy dùng nhà để thế chấp.","ea":[],"tp":["Tā","yòng","fángzi","zuò","dǐyā"]},{"h":"还款","p":"huán kuǎn","hv":"hoàn khoản","v":"trả nợ (khoản vay)","e":"每/个/月/十五/号/还款。","ep":"Měi ge yuè shíwǔ hào huánkuǎn.","ev":"Trả nợ vào ngày 15 hằng tháng.","ea":[],"tp":["Měi","ge","yuè","shíwǔ","hào","huánkuǎn"]},{"h":"期限","p":"qī xiàn","hv":"kỳ hạn","v":"kỳ hạn, thời hạn","e":"这/笔/贷款/的/期限/是/五/年。","ep":"Zhè bǐ dàikuǎn de qīxiàn shì wǔ nián.","ev":"Kỳ hạn khoản vay này là năm năm.","ea":[],"tp":["Zhè","bǐ","dàikuǎn","de","qīxiàn","shì","wǔ","nián"]},{"h":"信用","p":"xìn yòng","hv":"tín dụng","v":"tín dụng, uy tín","e":"他/的/信用/记录/很/好。","ep":"Tā de xìnyòng jìlù hěn hǎo.","ev":"Lịch sử tín dụng của anh ấy rất tốt.","ea":[],"tp":["Tā","de","xìnyòng","jìlù","hěn","hǎo"]},{"h":"资料","p":"zī liào","hv":"tư liệu","v":"hồ sơ, tài liệu","e":"请/您/准备/好/这些/资料。","ep":"Qǐng nín zhǔnbèi hǎo zhèxiē zīliào.","ev":"Xin quý khách chuẩn bị sẵn các hồ sơ này.","ea":[],"tp":["Qǐng","nín","zhǔnbèi","hǎo","zhèxiē","zīliào"]}],"tip":{"pat":"还没(有)… (呢)","title":"Vẫn chưa…","body":"Phủ định của việc đã xảy ra dùng 没(有) và bỏ 了. Thêm 还 để nói \"vẫn chưa\", cuối câu có thể thêm 呢.","zh":"贷款还没审批呢。","py":"Dàikuǎn hái méi shěnpī ne.","vn":"Khoản vay vẫn chưa được duyệt.","note":"Sai: 还没审批了. Đúng: 还没审批 (呢)."},"dlg":{"people":{"A":"王经理","B":"阿兰"},"lines":[["B","王经理，那个客户的贷款审批通过了吗？","Wáng jīnglǐ, nàge kèhù de dàikuǎn shěnpī tōngguò le ma?","Anh Vương, khoản vay của khách đó duyệt xong chưa ạ?"],["A","还没有，他的资料不够完整。","Hái méiyǒu, tā de zīliào bú gòu wánzhěng.","Chưa, hồ sơ của anh ta chưa đầy đủ."],["B","他用什么做抵押？","Tā yòng shénme zuò dǐyā?","Anh ấy thế chấp bằng gì ạ?"],["A","用他的房子。期限是十年。","Yòng tā de fángzi. Qīxiàn shì shí nián.","Bằng căn nhà. Kỳ hạn mười năm."],["B","他的信用怎么样？","Tā de xìnyòng zěnmeyàng?","Tín dụng của anh ấy thế nào ạ?"],["A","不错，他以前每次都按时还款。","Búcuò, tā yǐqián měi cì dōu ànshí huánkuǎn.","Khá tốt, trước giờ lần nào cũng trả nợ đúng hạn."]]}},{"id":3,"zh":"股市投资","py":"gǔshì tóuzī","vn":"Chứng khoán & đầu tư","scene":"Giờ nghỉ trưa, đồng nghiệp bàn chuyện cổ phiếu ngân hàng giảm.","words":[{"h":"股票","p":"gǔ piào","hv":"cổ phiếu","v":"cổ phiếu","e":"你/买/过/股票/吗？","ep":"Nǐ mǎi guo gǔpiào ma?","ev":"Bạn đã từng mua cổ phiếu chưa?","ea":[],"tp":["Nǐ","mǎi","guo","gǔpiào","ma"]},{"h":"投资","p":"tóu zī","hv":"đầu tư","v":"đầu tư","e":"年轻人/应该/早点儿/学习/投资。","ep":"Niánqīngrén yīnggāi zǎo diǎnr xuéxí tóuzī.","ev":"Người trẻ nên sớm học đầu tư.","ea":[],"tp":["Niánqīngrén","yīnggāi","zǎo diǎnr","xuéxí","tóuzī"]},{"h":"风险","p":"fēng xiǎn","hv":"phong hiểm","v":"rủi ro","e":"投资/股票/的/风险/很/大。","ep":"Tóuzī gǔpiào de fēngxiǎn hěn dà.","ev":"Rủi ro đầu tư cổ phiếu rất lớn.","ea":[],"tp":["Tóuzī","gǔpiào","de","fēngxiǎn","hěn","dà"]},{"h":"收益","p":"shōu yì","hv":"thu ích","v":"lợi nhuận thu được, lợi suất","e":"这个/产品/的/收益/比较/稳定。","ep":"Zhège chǎnpǐn de shōuyì bǐjiào wěndìng.","ev":"Lợi suất của sản phẩm này khá ổn định.","ea":[],"tp":["Zhège","chǎnpǐn","de","shōuyì","bǐjiào","wěndìng"]},{"h":"上涨","p":"shàng zhǎng","hv":"thượng trướng","v":"tăng (giá)","e":"今天/银行股/上涨/了/百分之三。","ep":"Jīntiān yínhánggǔ shàngzhǎng le bǎi fēn zhī sān.","ev":"Hôm nay cổ phiếu ngân hàng tăng 3%.","ea":["银行股今天上涨了百分之三"],"tp":["Jīntiān","yínhánggǔ","shàngzhǎng","le","bǎi fēn zhī sān"]},{"h":"下跌","p":"xià diē","hv":"hạ điệt","v":"giảm, rớt (giá)","e":"股市/连续/下跌/了/三/天。","ep":"Gǔshì liánxù xiàdiē le sān tiān.","ev":"Thị trường chứng khoán giảm liên tục ba ngày.","ea":[],"tp":["Gǔshì","liánxù","xiàdiē","le","sān","tiān"]},{"h":"基金","p":"jī jīn","hv":"cơ kim","v":"quỹ (đầu tư)","e":"我/每/个/月/买/一点儿/基金。","ep":"Wǒ měi ge yuè mǎi yìdiǎnr jījīn.","ev":"Mỗi tháng tôi mua một ít chứng chỉ quỹ.","ea":["每个月我买一点儿基金"],"tp":["Wǒ","měi","ge","yuè","mǎi","yìdiǎnr","jījīn"]},{"h":"股市","p":"gǔ shì","hv":"cổ thị","v":"thị trường chứng khoán","e":"最近/股市/变化/很/大。","ep":"Zuìjìn gǔshì biànhuà hěn dà.","ev":"Gần đây thị trường chứng khoán biến động mạnh.","ea":["股市最近变化很大"],"tp":["Zuìjìn","gǔshì","biànhuà","hěn","dà"]}],"tip":{"pat":"(如果)…的话，…","title":"Nếu… thì…","body":"的话 đặt cuối vế điều kiện, nghĩa là \"nếu\". Có thể dùng một mình hoặc đi cùng 如果 cho trang trọng hơn.","zh":"长期投资的话，风险小一点儿。","py":"Chángqī tóuzī dehuà, fēngxiǎn xiǎo yìdiǎnr.","vn":"Nếu đầu tư dài hạn thì rủi ro thấp hơn một chút.","note":"如果明天下跌的话，我就买。 — Nếu mai giảm thì tôi mua."},"dlg":{"people":{"A":"王经理","B":"阿兰"},"lines":[["A","你看今天的股市了吗？","Nǐ kàn jīntiān de gǔshì le ma?","Em xem chứng khoán hôm nay chưa?"],["B","看了，银行股都下跌了。","Kàn le, yínhánggǔ dōu xiàdiē le.","Xem rồi, cổ phiếu ngân hàng đều giảm."],["A","别担心，长期投资的话，收益还不错。","Bié dānxīn, chángqī tóuzī dehuà, shōuyì hái búcuò.","Đừng lo, nếu đầu tư dài hạn thì lợi nhuận vẫn khá."],["B","可是我怕风险太大。","Kěshì wǒ pà fēngxiǎn tài dà.","Nhưng em sợ rủi ro lớn quá."],["A","那你可以先买基金，风险小一点儿。","Nà nǐ kěyǐ xiān mǎi jījīn, fēngxiǎn xiǎo yìdiǎnr.","Vậy em mua quỹ trước, rủi ro thấp hơn chút."],["B","好主意，谢谢你的建议！","Hǎo zhǔyi, xièxie nǐ de jiànyì!","Ý hay quá, cảm ơn anh đã góp ý!"]]}},{"id":4,"zh":"汇率外汇","py":"huìlǜ wàihuì","vn":"Tỷ giá & ngoại hối","scene":"Đô la tăng giá, khách xếp hàng đổi ngoại tệ.","words":[{"h":"汇率","p":"huì lǜ","hv":"hối suất","v":"tỷ giá","e":"今天/的/汇率/是/多少？","ep":"Jīntiān de huìlǜ shì duōshao?","ev":"Tỷ giá hôm nay là bao nhiêu?","ea":[],"tp":["Jīntiān","de","huìlǜ","shì","duōshao"]},{"h":"外汇","p":"wài huì","hv":"ngoại hối","v":"ngoại hối, ngoại tệ","e":"我/在/外汇/部/工作。","ep":"Wǒ zài wàihuì bù gōngzuò.","ev":"Tôi làm ở phòng ngoại hối.","ea":[],"tp":["Wǒ","zài","wàihuì","bù","gōngzuò"]},{"h":"兑换","p":"duì huàn","hv":"đoái hoán","v":"đổi (tiền)","e":"我/想/把/美元/兑换/成/越南盾。","ep":"Wǒ xiǎng bǎ měiyuán duìhuàn chéng yuènándùn.","ev":"Tôi muốn đổi đô la Mỹ sang tiền đồng.","ea":[],"tp":["Wǒ","xiǎng","bǎ","měiyuán","duìhuàn","chéng","yuènándùn"]},{"h":"美元","p":"měi yuán","hv":"mỹ nguyên","v":"đô la Mỹ","e":"一/美元/能/换/多少/人民币？","ep":"Yì měiyuán néng huàn duōshao rénmínbì?","ev":"Một đô la đổi được bao nhiêu nhân dân tệ?","ea":[],"tp":["Yì","měiyuán","néng","huàn","duōshao","rénmínbì"]},{"h":"人民币","p":"rén mín bì","hv":"nhân dân tệ","v":"nhân dân tệ","e":"这/是/五百/块/人民币。","ep":"Zhè shì wǔbǎi kuài rénmínbì.","ev":"Đây là năm trăm tệ.","ea":[],"tp":["Zhè","shì","wǔbǎi","kuài","rénmínbì"]},{"h":"越南盾","p":"yuè nán dùn","hv":"Việt Nam thuẫn","v":"đồng Việt Nam (VND)","e":"越南盾/的/汇率/比较/稳定。","ep":"Yuènándùn de huìlǜ bǐjiào wěndìng.","ev":"Tỷ giá tiền đồng khá ổn định.","ea":[],"tp":["Yuènándùn","de","huìlǜ","bǐjiào","wěndìng"]},{"h":"升值","p":"shēng zhí","hv":"thăng trị","v":"tăng giá (đồng tiền)","e":"美元/最近/升值/了。","ep":"Měiyuán zuìjìn shēngzhí le.","ev":"Gần đây đồng đô la đã tăng giá.","ea":["最近美元升值了"],"tp":["Měiyuán","zuìjìn","shēngzhí","le"]},{"h":"贬值","p":"biǎn zhí","hv":"biếm trị","v":"mất giá","e":"去年/日元/贬值/了/很/多。","ep":"Qùnián rìyuán biǎnzhí le hěn duō.","ev":"Năm ngoái đồng yên mất giá nhiều.","ea":["日元去年贬值了很多"],"tp":["Qùnián","rìyuán","biǎnzhí","le","hěn","duō"]}],"tip":{"pat":"把 A 换成 / 兑换成 B","title":"Đổi A thành B","body":"Câu 把 đưa tân ngữ (A) lên trước động từ để nhấn vào việc xử lý nó. Sau động từ phải có phần bổ sung, ở đây là 成 + kết quả.","zh":"我想把美元换成越南盾。","py":"Wǒ xiǎng bǎ měiyuán huàn chéng yuènándùn.","vn":"Tôi muốn đổi đô la sang tiền đồng.","note":"Động từ năng nguyện (想, 要) đứng trước 把."},"dlg":{"people":{"A":"王经理","B":"阿兰"},"lines":[["B","王经理，今天美元兑越南盾的汇率是多少？","Wáng jīnglǐ, jīntiān měiyuán duì yuènándùn de huìlǜ shì duōshao?","Anh Vương, tỷ giá USD/VND hôm nay bao nhiêu ạ?"],["A","一美元兑两万六千越南盾左右。","Yì měiyuán duì liǎng wàn liù qiān yuènándùn zuǒyòu.","Khoảng 26 nghìn đồng một đô."],["B","美元又升值了！","Měiyuán yòu shēngzhí le!","Đô lại tăng giá rồi!"],["A","是啊，很多客户来兑换外汇。","Shì a, hěn duō kèhù lái duìhuàn wàihuì.","Ừ, nhiều khách đến đổi ngoại tệ lắm."],["B","那我们的外汇业务会很忙吧。","Nà wǒmen de wàihuì yèwù huì hěn máng ba.","Vậy mảng ngoại hối của mình chắc bận lắm."],["A","对，这个星期大家都要加油！","Duì, zhège xīngqī dàjiā dōu yào jiāyóu!","Đúng, tuần này mọi người cố lên nhé!"]]}},{"id":5,"zh":"办公室日常","py":"bàngōngshì rìcháng","vn":"Chuyện văn phòng","scene":"Cuối quý, cả phòng chạy báo cáo cho buổi họp sáng mai.","words":[{"h":"开会","p":"kāi huì","hv":"khai hội","v":"họp","e":"我们/下午/三/点/开会。","ep":"Wǒmen xiàwǔ sān diǎn kāihuì.","ev":"Chúng ta họp lúc 3 giờ chiều.","ea":["下午三点我们开会"],"tp":["Wǒmen","xiàwǔ","sān","diǎn","kāihuì"]},{"h":"报告","p":"bào gào","hv":"báo cáo","v":"báo cáo","e":"这/份/报告/明天/要/交。","ep":"Zhè fèn bàogào míngtiān yào jiāo.","ev":"Bản báo cáo này mai phải nộp.","ea":[],"tp":["Zhè","fèn","bàogào","míngtiān","yào","jiāo"]},{"h":"数据","p":"shù jù","hv":"số cứ","v":"số liệu, dữ liệu","e":"请/再/检查/一下/这些/数据。","ep":"Qǐng zài jiǎnchá yíxià zhèxiē shùjù.","ev":"Xin kiểm tra lại số liệu này.","ea":[],"tp":["Qǐng","zài","jiǎnchá","yíxià","zhèxiē","shùjù"]},{"h":"季度","p":"jì dù","hv":"quý độ","v":"quý (3 tháng)","e":"第三/季度/的/业绩/很/好。","ep":"Dì sān jìdù de yèjì hěn hǎo.","ev":"Kết quả kinh doanh quý ba rất tốt.","ea":[],"tp":["Dì sān","jìdù","de","yèjì","hěn","hǎo"]},{"h":"目标","p":"mù biāo","hv":"mục tiêu","v":"mục tiêu","e":"今年/的/目标/是/增长/百分之十。","ep":"Jīnnián de mùbiāo shì zēngzhǎng bǎi fēn zhī shí.","ev":"Mục tiêu năm nay là tăng trưởng 10%.","ea":[],"tp":["Jīnnián","de","mùbiāo","shì","zēngzhǎng","bǎi fēn zhī shí"]},{"h":"完成","p":"wán chéng","hv":"hoàn thành","v":"hoàn thành","e":"这个/月/的/任务/完成/了/吗？","ep":"Zhège yuè de rènwu wánchéng le ma?","ev":"Nhiệm vụ tháng này hoàn thành chưa?","ea":[],"tp":["Zhège","yuè","de","rènwu","wánchéng","le","ma"]},{"h":"加班","p":"jiā bān","hv":"gia ban","v":"tăng ca, làm thêm giờ","e":"月底/我们/经常/加班。","ep":"Yuèdǐ wǒmen jīngcháng jiābān.","ev":"Cuối tháng chúng tôi hay tăng ca.","ea":["我们月底经常加班"],"tp":["Yuèdǐ","wǒmen","jīngcháng","jiābān"]},{"h":"业绩","p":"yè jì","hv":"nghiệp tích","v":"kết quả kinh doanh, doanh số","e":"她/的/业绩/是/全行/第一。","ep":"Tā de yèjì shì quánháng dì yī.","ev":"Doanh số của chị ấy đứng đầu toàn ngân hàng.","ea":[],"tp":["Tā","de","yèjì","shì","quánháng","dì yī"]}],"tip":{"pat":"Động từ + 好","title":"Làm xong, làm cho sẵn sàng","body":"好 sau động từ cho biết việc đã hoàn tất và đạt yêu cầu: 写好, 准备好, 做好.","zh":"报告写好了吗？","py":"Bàogào xiě hǎo le ma?","vn":"Báo cáo viết xong chưa?","note":"Phủ định: 还没写好. Nhấn mạnh sẵn sàng: 都准备好了."},"dlg":{"people":{"A":"王经理","B":"阿兰"},"lines":[["A","阿兰，第三季度的报告写好了吗？","Ā Lán, dì sān jìdù de bàogào xiě hǎo le ma?","Lan, báo cáo quý ba viết xong chưa?"],["B","快了，我还在检查数据。","Kuài le, wǒ hái zài jiǎnchá shùjù.","Sắp xong rồi, em đang kiểm tra số liệu."],["A","我们的业绩怎么样？","Wǒmen de yèjì zěnmeyàng?","Kết quả của mình thế nào?"],["B","不错，已经完成了全年目标的百分之八十。","Búcuò, yǐjīng wánchéng le quánnián mùbiāo de bǎi fēn zhī bāshí.","Khá tốt, đã đạt 80% mục tiêu cả năm."],["A","太棒了！明天上午开会的时候，你来介绍一下。","Tài bàng le! Míngtiān shàngwǔ kāihuì de shíhou, nǐ lái jièshào yíxià.","Tuyệt! Sáng mai họp em trình bày nhé."],["B","好的，今晚我加班准备一下。","Hǎo de, jīnwǎn wǒ jiābān zhǔnbèi yíxià.","Vâng, tối nay em ở lại chuẩn bị."]]}},{"id":6,"zh":"宏观经济","py":"hóngguān jīngjì","vn":"Kinh tế vĩ mô","scene":"Ngân hàng trung ương vừa công bố hạ lãi suất.","words":[{"h":"经济","p":"jīng jì","hv":"kinh tế","v":"kinh tế","e":"越南/经济/发展/得/很/快。","ep":"Yuènán jīngjì fāzhǎn de hěn kuài.","ev":"Kinh tế Việt Nam phát triển rất nhanh.","ea":[],"tp":["Yuènán","jīngjì","fāzhǎn","de","hěn","kuài"]},{"h":"增长","p":"zēng zhǎng","hv":"tăng trưởng","v":"tăng trưởng","e":"出口/增长/得/很/快。","ep":"Chūkǒu zēngzhǎng de hěn kuài.","ev":"Xuất khẩu tăng trưởng rất nhanh.","ea":[],"tp":["Chūkǒu","zēngzhǎng","de","hěn","kuài"]},{"h":"通货膨胀","p":"tōng huò péng zhàng","hv":"thông hóa bành trướng","v":"lạm phát","e":"通货膨胀/让/东西/越来越/贵。","ep":"Tōnghuò péngzhàng ràng dōngxi yuè lái yuè guì.","ev":"Lạm phát khiến hàng hoá ngày càng đắt.","ea":[],"tp":["Tōnghuò péngzhàng","ràng","dōngxi","yuè lái yuè","guì"]},{"h":"政策","p":"zhèng cè","hv":"chính sách","v":"chính sách","e":"新/政策/下/个/月/开始/实行。","ep":"Xīn zhèngcè xià ge yuè kāishǐ shíxíng.","ev":"Chính sách mới áp dụng từ tháng sau.","ea":["下个月新政策开始实行"],"tp":["Xīn","zhèngcè","xià","ge","yuè","kāishǐ","shíxíng"]},{"h":"央行","p":"yāng háng","hv":"ương hàng","v":"ngân hàng trung ương","e":"央行/决定/降息。","ep":"Yāngháng juédìng jiàngxī.","ev":"Ngân hàng trung ương quyết định hạ lãi suất.","ea":[],"tp":["Yāngháng","juédìng","jiàngxī"]},{"h":"降息","p":"jiàng xī","hv":"giáng tức","v":"hạ lãi suất","e":"降息/以后，贷款/的/人/多/了。","ep":"Jiàngxī yǐhòu, dàikuǎn de rén duō le.","ev":"Sau khi hạ lãi suất, người vay nhiều hơn.","ea":[],"tp":["Jiàngxī","yǐhòu, dàikuǎn","de","rén","duō","le"]},{"h":"加息","p":"jiā xī","hv":"gia tức","v":"tăng lãi suất","e":"美联储/可能/会/加息。","ep":"Měiliánchǔ kěnéng huì jiāxī.","ev":"Fed có thể sẽ tăng lãi suất.","ea":[],"tp":["Měiliánchǔ","kěnéng","huì","jiāxī"]},{"h":"消费","p":"xiāo fèi","hv":"tiêu phí","v":"tiêu dùng","e":"年底/的/消费/会/增加。","ep":"Niándǐ de xiāofèi huì zēngjiā.","ev":"Tiêu dùng cuối năm sẽ tăng.","ea":[],"tp":["Niándǐ","de","xiāofèi","huì","zēngjiā"]}],"tip":{"pat":"为了 + mục đích，…","title":"Để, nhằm","body":"为了 nêu mục đích, thường đứng đầu câu. Vế sau là hành động để đạt mục đích đó.","zh":"为了支持经济增长，央行降息了。","py":"Wèile zhīchí jīngjì zēngzhǎng, yāngháng jiàngxī le.","vn":"Để hỗ trợ tăng trưởng kinh tế, ngân hàng trung ương đã hạ lãi suất.","note":"Cũng có thể đặt sau: 这个政策是为了… (Chính sách này là để…)"},"dlg":{"people":{"A":"王经理","B":"阿兰"},"lines":[["B","你听说了吗？央行昨天宣布降息了。","Nǐ tīngshuō le ma? Yāngháng zuótiān xuānbù jiàngxī le.","Anh nghe chưa? Hôm qua ngân hàng trung ương công bố hạ lãi suất."],["A","听说了。这个政策是为了支持经济增长。","Tīngshuō le. Zhège zhèngcè shì wèile zhīchí jīngjì zēngzhǎng.","Nghe rồi. Chính sách này để hỗ trợ tăng trưởng kinh tế."],["B","降息以后，贷款的客户会多起来吧？","Jiàngxī yǐhòu, dàikuǎn de kèhù huì duō qǐlái ba?","Hạ lãi suất rồi thì khách vay sẽ nhiều lên nhỉ?"],["A","应该会。消费也可能增加。","Yīnggāi huì. Xiāofèi yě kěnéng zēngjiā.","Chắc vậy. Tiêu dùng cũng có thể tăng."],["B","那通货膨胀会不会变高？","Nà tōnghuò péngzhàng huì bu huì biàn gāo?","Vậy lạm phát có tăng cao không?"],["A","有可能，所以我们要继续关注。","Yǒu kěnéng, suǒyǐ wǒmen yào jìxù guānzhù.","Có thể, nên mình phải tiếp tục theo dõi."]]}},{"id":7,"zh":"财务报表","py":"cáiwù bàobiǎo","vn":"Báo cáo tài chính","scene":"Đọc báo cáo tài chính của một doanh nghiệp xin vay.","words":[{"h":"收入","p":"shōu rù","hv":"thu nhập","v":"doanh thu, thu nhập","e":"今年/的/收入/比/去年/高。","ep":"Jīnnián de shōurù bǐ qùnián gāo.","ev":"Doanh thu năm nay cao hơn năm ngoái.","ea":[],"tp":["Jīnnián","de","shōurù","bǐ","qùnián","gāo"]},{"h":"成本","p":"chéng běn","hv":"thành bản","v":"chi phí, giá vốn","e":"我们/要/想/办法/降低/成本。","ep":"Wǒmen yào xiǎng bànfǎ jiàngdī chéngběn.","ev":"Chúng ta phải tìm cách giảm chi phí.","ea":[],"tp":["Wǒmen","yào","xiǎng","bànfǎ","jiàngdī","chéngběn"]},{"h":"利润","p":"lì rùn","hv":"lợi nhuận","v":"lợi nhuận","e":"这/家/公司/的/利润/很/高。","ep":"Zhè jiā gōngsī de lìrùn hěn gāo.","ev":"Lợi nhuận của công ty này rất cao.","ea":[],"tp":["Zhè","jiā","gōngsī","de","lìrùn","hěn","gāo"]},{"h":"亏损","p":"kuī sǔn","hv":"khuy tổn","v":"thua lỗ","e":"那/家/公司/去年/亏损/了。","ep":"Nà jiā gōngsī qùnián kuīsǔn le.","ev":"Công ty đó năm ngoái bị lỗ.","ea":["去年那家公司亏损了"],"tp":["Nà","jiā","gōngsī","qùnián","kuīsǔn","le"]},{"h":"资产","p":"zī chǎn","hv":"tư sản","v":"tài sản","e":"银行/的/总/资产/增加/了。","ep":"Yínháng de zǒng zīchǎn zēngjiā le.","ev":"Tổng tài sản của ngân hàng đã tăng.","ea":[],"tp":["Yínháng","de","zǒng","zīchǎn","zēngjiā","le"]},{"h":"负债","p":"fù zhài","hv":"phụ trái","v":"nợ phải trả","e":"这/家/公司/的/负债/太/多/了。","ep":"Zhè jiā gōngsī de fùzhài tài duō le.","ev":"Công ty này nợ quá nhiều.","ea":[],"tp":["Zhè","jiā","gōngsī","de","fùzhài","tài","duō","le"]},{"h":"现金流","p":"xiàn jīn liú","hv":"hiện kim lưu","v":"dòng tiền","e":"小/企业/最/怕/现金流/出/问题。","ep":"Xiǎo qǐyè zuì pà xiànjīnliú chū wèntí.","ev":"Doanh nghiệp nhỏ sợ nhất dòng tiền có vấn đề.","ea":[],"tp":["Xiǎo","qǐyè","zuì","pà","xiànjīnliú","chū","wèntí"]},{"h":"预算","p":"yù suàn","hv":"dự toán","v":"ngân sách","e":"明年/的/预算/还/没/定。","ep":"Míngnián de yùsuàn hái méi dìng.","ev":"Ngân sách năm sau vẫn chưa chốt.","ea":[],"tp":["Míngnián","de","yùsuàn","hái","méi","dìng"]}],"tip":{"pat":"虽然…，但是…","title":"Tuy… nhưng…","body":"Nối hai ý trái ngược. Có thể bỏ 虽然, nhưng thường giữ 但是 (hoặc 可是).","zh":"虽然收入增长了，但是利润下降了。","py":"Suīrán shōurù zēngzhǎng le, dànshì lìrùn xiàjiàng le.","vn":"Tuy doanh thu tăng nhưng lợi nhuận lại giảm.","note":"Rất hay dùng khi nhận xét báo cáo: điểm tốt trước, điểm cần lưu ý sau."},"dlg":{"people":{"A":"王经理","B":"阿兰"},"lines":[["A","这家公司想申请贷款，你看过他们的财务报表了吗？","Zhè jiā gōngsī xiǎng shēnqǐng dàikuǎn, nǐ kàn guo tāmen de cáiwù bàobiǎo le ma?","Công ty này muốn vay, em xem báo cáo tài chính của họ chưa?"],["B","看过了。他们的收入增长很快，但是成本也很高。","Kàn guo le. Tāmen de shōurù zēngzhǎng hěn kuài, dànshì chéngběn yě hěn gāo.","Xem rồi ạ. Doanh thu tăng nhanh nhưng chi phí cũng cao."],["A","有利润吗？","Yǒu lìrùn ma?","Có lãi không?"],["B","去年有一点儿，前年亏损了。","Qùnián yǒu yìdiǎnr, qiánnián kuīsǔn le.","Năm ngoái lãi chút ít, năm kia thì lỗ."],["A","负债多不多？现金流怎么样？","Fùzhài duō bu duō? Xiànjīnliú zěnmeyàng?","Nợ có nhiều không? Dòng tiền thế nào?"],["B","负债不太多，现金流还算稳定。","Fùzhài bú tài duō, xiànjīnliú hái suàn wěndìng.","Nợ không nhiều lắm, dòng tiền tạm ổn định."]]}},{"id":8,"zh":"理财服务","py":"lǐcái fúwù","vn":"Tư vấn tài chính cá nhân","scene":"Tư vấn một khách hàng muốn gửi tiền an toàn.","words":[{"h":"理财","p":"lǐ cái","hv":"lý tài","v":"quản lý tài chính cá nhân","e":"很多/年轻人/开始/学/理财。","ep":"Hěn duō niánqīngrén kāishǐ xué lǐcái.","ev":"Nhiều người trẻ bắt đầu học quản lý tài chính.","ea":[],"tp":["Hěn duō","niánqīngrén","kāishǐ","xué","lǐcái"]},{"h":"产品","p":"chǎn pǐn","hv":"sản phẩm","v":"sản phẩm","e":"我们/有/一个/新/的/理财/产品。","ep":"Wǒmen yǒu yí ge xīn de lǐcái chǎnpǐn.","ev":"Chúng tôi có một sản phẩm đầu tư mới.","ea":[],"tp":["Wǒmen","yǒu","yí ge","xīn","de","lǐcái","chǎnpǐn"]},{"h":"推荐","p":"tuī jiàn","hv":"suy tiến","v":"giới thiệu, đề xuất","e":"你/能/给/我/推荐/一下/吗？","ep":"Nǐ néng gěi wǒ tuījiàn yíxià ma?","ev":"Bạn có thể giới thiệu cho tôi không?","ea":[],"tp":["Nǐ","néng","gěi","wǒ","tuījiàn","yíxià","ma"]},{"h":"合同","p":"hé tong","hv":"hợp đồng","v":"hợp đồng","e":"请/仔细/看/一下/合同。","ep":"Qǐng zǐxì kàn yíxià hétong.","ev":"Xin xem kỹ hợp đồng.","ea":[],"tp":["Qǐng","zǐxì","kàn","yíxià","hétong"]},{"h":"签字","p":"qiān zì","hv":"thiêm tự","v":"ký tên","e":"请/在/这里/签字。","ep":"Qǐng zài zhèlǐ qiānzì.","ev":"Xin ký tên ở đây.","ea":[],"tp":["Qǐng","zài","zhèlǐ","qiānzì"]},{"h":"手续费","p":"shǒu xù fèi","hv":"thủ tục phí","v":"phí giao dịch","e":"转账/要/收/手续费/吗？","ep":"Zhuǎnzhàng yào shōu shǒuxùfèi ma?","ev":"Chuyển khoản có thu phí không?","ea":[],"tp":["Zhuǎnzhàng","yào","shōu","shǒuxùfèi","ma"]},{"h":"信用卡","p":"xìn yòng kǎ","hv":"tín dụng tạp","v":"thẻ tín dụng","e":"我/的/信用卡/丢/了。","ep":"Wǒ de xìnyòngkǎ diū le.","ev":"Thẻ tín dụng của tôi bị mất rồi.","ea":[],"tp":["Wǒ","de","xìnyòngkǎ","diū","le"]},{"h":"额度","p":"é dù","hv":"ngạch độ","v":"hạn mức","e":"我/想/提高/信用卡/额度。","ep":"Wǒ xiǎng tígāo xìnyòngkǎ édù.","ev":"Tôi muốn nâng hạn mức thẻ tín dụng.","ea":[],"tp":["Wǒ","xiǎng","tígāo","xìnyòngkǎ","édù"]}],"tip":{"pat":"A 还是 B？","title":"A hay B? (hỏi lựa chọn)","body":"Trong câu hỏi lựa chọn dùng 还是, không cần thêm 吗 ở cuối.","zh":"您想存一年还是两年？","py":"Nín xiǎng cún yì nián háishi liǎng nián?","vn":"Anh muốn gửi một năm hay hai năm?","note":"Câu khẳng định dùng 或者: 一年或者两年都可以 — một hay hai năm đều được."},"dlg":{"people":{"A":"客户","B":"阿兰"},"lines":[["A","你好，我有一些钱，想做理财。","Nǐ hǎo, wǒ yǒu yìxiē qián, xiǎng zuò lǐcái.","Chào em, tôi có ít tiền, muốn đầu tư sinh lời."],["B","您好！您希望风险高一点儿还是低一点儿？","Nín hǎo! Nín xīwàng fēngxiǎn gāo yìdiǎnr háishi dī yìdiǎnr?","Chào anh! Anh muốn rủi ro cao hay thấp ạ?"],["A","低一点儿吧，我不想亏钱。","Dī yìdiǎnr ba, wǒ bù xiǎng kuī qián.","Thấp thôi, tôi không muốn lỗ."],["B","那我推荐这个产品，期限一年，收益比较稳定。","Nà wǒ tuījiàn zhège chǎnpǐn, qīxiàn yì nián, shōuyì bǐjiào wěndìng.","Vậy em giới thiệu sản phẩm này, kỳ hạn một năm, lợi suất khá ổn định."],["A","有手续费吗？","Yǒu shǒuxùfèi ma?","Có mất phí không?"],["B","没有。如果您同意，请在合同上签字。","Méiyǒu. Rúguǒ nín tóngyì, qǐng zài hétong shang qiānzì.","Không ạ. Nếu anh đồng ý, xin ký vào hợp đồng."]]}}],"tw":[{"id":1,"zh":"銀行業務","py":"yínháng yèwù","vn":"Nghiệp vụ ngân hàng","scene":"Quầy giao dịch đông khách vì lãi suất tiền gửi đang tốt.","words":[{"h":"帳戶","p":"zhàng hù","hv":"trướng hộ","v":"tài khoản","e":"我/想/開/一個/銀行/帳戶。","ep":"Wǒ xiǎng kāi yí ge yínháng zhànghù.","ev":"Tôi muốn mở một tài khoản ngân hàng.","ea":[],"tp":["Wǒ","xiǎng","kāi","yí ge","yínháng","zhànghù"]},{"h":"存款","p":"cún kuǎn","hv":"tồn khoản","v":"tiền gửi; gửi tiền","e":"這個/月/的/存款/增加/了。","ep":"Zhège yuè de cúnkuǎn zēngjiā le.","ev":"Tiền gửi tháng này đã tăng.","ea":[],"tp":["Zhège","yuè","de","cúnkuǎn","zēngjiā","le"]},{"h":"提款","p":"tí kuǎn","hv":"đề khoản","v":"rút tiền","e":"他/去/銀行/提款/了。","ep":"Tā qù yínháng tíkuǎn le.","ev":"Anh ấy đi ngân hàng rút tiền rồi.","ea":[],"tp":["Tā","qù","yínháng","tíkuǎn","le"]},{"h":"轉帳","p":"zhuǎn zhàng","hv":"chuyển trướng","v":"chuyển khoản","e":"我/已經/給/你/轉帳/了。","ep":"Wǒ yǐjīng gěi nǐ zhuǎnzhàng le.","ev":"Tôi đã chuyển khoản cho bạn rồi.","ea":[],"tp":["Wǒ","yǐjīng","gěi","nǐ","zhuǎnzhàng","le"]},{"h":"利息","p":"lì xī","hv":"lợi tức","v":"tiền lãi","e":"一/年/的/利息/是/多少？","ep":"Yì nián de lìxī shì duōshǎo?","ev":"Tiền lãi một năm là bao nhiêu?","ea":[],"tp":["Yì","nián","de","lìxī","shì","duōshǎo"]},{"h":"利率","p":"lì lǜ","hv":"lợi suất","v":"lãi suất","e":"現在/的/存款/利率/比較/低。","ep":"Xiànzài de cúnkuǎn lìlǜ bǐjiào dī.","ev":"Lãi suất tiền gửi hiện nay khá thấp.","ea":[],"tp":["Xiànzài","de","cúnkuǎn","lìlǜ","bǐjiào","dī"]},{"h":"客戶","p":"kè hù","hv":"khách hộ","v":"khách hàng","e":"今天/我/要/見/三/個/客戶。","ep":"Jīntiān wǒ yào jiàn sān ge kèhù.","ev":"Hôm nay tôi phải gặp ba khách hàng.","ea":["我今天要見三個客戶"],"tp":["Jīntiān","wǒ","yào","jiàn","sān","ge","kèhù"]},{"h":"密碼","p":"mì mǎ","hv":"mật mã","v":"mật khẩu, mã PIN","e":"請/輸入/您/的/密碼。","ep":"Qǐng shūrù nín de mìmǎ.","ev":"Xin quý khách nhập mật khẩu.","ea":[],"tp":["Qǐng","shūrù","nín","de","mìmǎ"]}],"tip":{"pat":"A 比 B + tính từ (+ 一點)","title":"So sánh hơn","body":"Dùng 比 để so sánh hai thứ. Thêm 一點 nếu chênh lệch ít, 多了 nếu chênh nhiều.","zh":"我們的利率比別的銀行高一點。","py":"Wǒmen de lìlǜ bǐ biéde yínháng gāo yìdiǎn.","vn":"Lãi suất của chúng tôi cao hơn ngân hàng khác một chút.","note":"Lưu ý: không nói 比…很高. Bỏ 很 sau câu có 比."},"dlg":{"people":{"A":"王經理","B":"阿蘭"},"lines":[["A","阿蘭，今天客戶多嗎？","Ā Lán, jīntiān kèhù duō ma?","Lan ơi, hôm nay khách đông không?"],["B","很多，上午有十幾個人來開帳戶。","Hěn duō, shàngwǔ yǒu shí jǐ ge rén lái kāi zhànghù.","Đông lắm, buổi sáng có hơn chục người đến mở tài khoản."],["A","他們為什麼都來開帳戶？","Tāmen wèishénme dōu lái kāi zhànghù?","Sao ai cũng đến mở tài khoản vậy?"],["B","因為我們的存款利率比別的銀行高一點。","Yīnwèi wǒmen de cúnkuǎn lìlǜ bǐ biéde yínháng gāo yìdiǎn.","Vì lãi suất tiền gửi của mình cao hơn ngân hàng khác một chút."],["A","太好了！下午記得提醒客戶設定密碼。","Tài hǎo le! Xiàwǔ jìdé tíxǐng kèhù shèdìng mìmǎ.","Tốt quá! Chiều nhớ nhắc khách cài mật khẩu nhé."],["B","好的，沒問題。","Hǎo de, méi wèntí.","Vâng, không vấn đề gì ạ."]]}},{"id":2,"zh":"貸款審核","py":"dàikuǎn shěnhé","vn":"Thẩm định khoản vay","scene":"Một hồ sơ vay thế chấp nhà đang chờ duyệt.","words":[{"h":"貸款","p":"dài kuǎn","hv":"thải khoản","v":"khoản vay; cho vay","e":"公司/需要/一/筆/貸款。","ep":"Gōngsī xūyào yì bǐ dàikuǎn.","ev":"Công ty cần một khoản vay.","ea":[],"tp":["Gōngsī","xūyào","yì","bǐ","dàikuǎn"]},{"h":"申請","p":"shēn qǐng","hv":"thân thỉnh","v":"nộp đơn, đăng ký","e":"他/上/周/申請/了/貸款。","ep":"Tā shàng zhōu shēnqǐng le dàikuǎn.","ev":"Tuần trước anh ấy đã nộp hồ sơ vay.","ea":["上週他申請了貸款"],"tp":["Tā","shàng","zhōu","shēnqǐng","le","dàikuǎn"]},{"h":"審核","p":"shěn hé","hv":"thẩm hạch","v":"thẩm định, xét duyệt","e":"貸款/審核/需要/三/天。","ep":"Dàikuǎn shěnhé xūyào sān tiān.","ev":"Xét duyệt khoản vay mất ba ngày.","ea":[],"tp":["Dàikuǎn","shěnhé","xūyào","sān","tiān"]},{"h":"抵押","p":"dǐ yā","hv":"để áp","v":"thế chấp","e":"他/用/房子/做/抵押。","ep":"Tā yòng fángzi zuò dǐyā.","ev":"Anh ấy dùng nhà để thế chấp.","ea":[],"tp":["Tā","yòng","fángzi","zuò","dǐyā"]},{"h":"還款","p":"huán kuǎn","hv":"hoàn khoản","v":"trả nợ (khoản vay)","e":"每/個/月/十五/號/還款。","ep":"Měi ge yuè shíwǔ hào huánkuǎn.","ev":"Trả nợ vào ngày 15 hằng tháng.","ea":[],"tp":["Měi","ge","yuè","shíwǔ","hào","huánkuǎn"]},{"h":"期限","p":"qí xiàn","hv":"kỳ hạn","v":"kỳ hạn, thời hạn","e":"這/筆/貸款/的/期限/是/五/年。","ep":"Zhè bǐ dàikuǎn de qíxiàn shì wǔ nián.","ev":"Kỳ hạn khoản vay này là năm năm.","ea":[],"tp":["Zhè","bǐ","dàikuǎn","de","qíxiàn","shì","wǔ","nián"]},{"h":"信用","p":"xìn yòng","hv":"tín dụng","v":"tín dụng, uy tín","e":"他/的/信用/紀錄/很/好。","ep":"Tā de xìnyòng jìlù hěn hǎo.","ev":"Lịch sử tín dụng của anh ấy rất tốt.","ea":[],"tp":["Tā","de","xìnyòng","jìlù","hěn","hǎo"]},{"h":"資料","p":"zī liào","hv":"tư liệu","v":"hồ sơ, tài liệu","e":"請/您/準備/好/這些/資料。","ep":"Qǐng nín zhǔnbèi hǎo zhèxiē zīliào.","ev":"Xin quý khách chuẩn bị sẵn các hồ sơ này.","ea":[],"tp":["Qǐng","nín","zhǔnbèi","hǎo","zhèxiē","zīliào"]}],"tip":{"pat":"還沒(有)… (呢)","title":"Vẫn chưa…","body":"Phủ định của việc đã xảy ra dùng 沒(有) và bỏ 了. Thêm 還 để nói \"vẫn chưa\", cuối câu có thể thêm 呢.","zh":"貸款還沒審核呢。","py":"Dàikuǎn hái méi shěnhé ne.","vn":"Khoản vay vẫn chưa được duyệt.","note":"Sai: 還沒審核了. Đúng: 還沒審核 (呢)."},"dlg":{"people":{"A":"王經理","B":"阿蘭"},"lines":[["B","王經理，那個客戶的貸款審核通過了嗎？","Wáng jīnglǐ, nàge kèhù de dàikuǎn shěnhé tōngguò le ma?","Anh Vương, khoản vay của khách đó duyệt xong chưa ạ?"],["A","還沒有，他的資料不夠完整。","Hái méiyǒu, tā de zīliào bú gòu wánzhěng.","Chưa, hồ sơ của anh ta chưa đầy đủ."],["B","他用什麼做抵押？","Tā yòng shénme zuò dǐyā?","Anh ấy thế chấp bằng gì ạ?"],["A","用他的房子。期限是十年。","Yòng tā de fángzi. Qíxiàn shì shí nián.","Bằng căn nhà. Kỳ hạn mười năm."],["B","他的信用怎麼樣？","Tā de xìnyòng zěnmeyàng?","Tín dụng của anh ấy thế nào ạ?"],["A","不錯，他以前每次都按時還款。","Búcuò, tā yǐqián měi cì dōu ànshí huánkuǎn.","Khá tốt, trước giờ lần nào cũng trả nợ đúng hạn."]]}},{"id":3,"zh":"股市投資","py":"gǔshì tóuzī","vn":"Chứng khoán & đầu tư","scene":"Giờ nghỉ trưa, đồng nghiệp bàn chuyện cổ phiếu ngân hàng giảm.","words":[{"h":"股票","p":"gǔ piào","hv":"cổ phiếu","v":"cổ phiếu","e":"你/買/過/股票/嗎？","ep":"Nǐ mǎi guo gǔpiào ma?","ev":"Bạn đã từng mua cổ phiếu chưa?","ea":[],"tp":["Nǐ","mǎi","guo","gǔpiào","ma"]},{"h":"投資","p":"tóu zī","hv":"đầu tư","v":"đầu tư","e":"年輕人/應該/早點/學習/投資。","ep":"Niánqīngrén yīnggāi zǎo diǎn xuéxí tóuzī.","ev":"Người trẻ nên sớm học đầu tư.","ea":[],"tp":["Niánqīngrén","yīnggāi","zǎo diǎn","xuéxí","tóuzī"]},{"h":"風險","p":"fēng xiǎn","hv":"phong hiểm","v":"rủi ro","e":"投資/股票/的/風險/很/大。","ep":"Tóuzī gǔpiào de fēngxiǎn hěn dà.","ev":"Rủi ro đầu tư cổ phiếu rất lớn.","ea":[],"tp":["Tóuzī","gǔpiào","de","fēngxiǎn","hěn","dà"]},{"h":"收益","p":"shōu yì","hv":"thu ích","v":"lợi nhuận thu được, lợi suất","e":"這個/產品/的/收益/比較/穩定。","ep":"Zhège chǎnpǐn de shōuyì bǐjiào wěndìng.","ev":"Lợi suất của sản phẩm này khá ổn định.","ea":[],"tp":["Zhège","chǎnpǐn","de","shōuyì","bǐjiào","wěndìng"]},{"h":"上漲","p":"shàng zhǎng","hv":"thượng trướng","v":"tăng (giá)","e":"今天/銀行股/上漲/了/百分之三。","ep":"Jīntiān yínhánggǔ shàngzhǎng le bǎi fēn zhī sān.","ev":"Hôm nay cổ phiếu ngân hàng tăng 3%.","ea":["銀行股今天上漲了百分之三"],"tp":["Jīntiān","yínhánggǔ","shàngzhǎng","le","bǎi fēn zhī sān"]},{"h":"下跌","p":"xià diē","hv":"hạ điệt","v":"giảm, rớt (giá)","e":"股市/連續/下跌/了/三/天。","ep":"Gǔshì liánxù xiàdiē le sān tiān.","ev":"Thị trường chứng khoán giảm liên tục ba ngày.","ea":[],"tp":["Gǔshì","liánxù","xiàdiē","le","sān","tiān"]},{"h":"基金","p":"jī jīn","hv":"cơ kim","v":"quỹ (đầu tư)","e":"我/每/個/月/買/一點/基金。","ep":"Wǒ měi ge yuè mǎi yìdiǎn jījīn.","ev":"Mỗi tháng tôi mua một ít chứng chỉ quỹ.","ea":["每個月我買一點基金"],"tp":["Wǒ","měi","ge","yuè","mǎi","yìdiǎn","jījīn"]},{"h":"股市","p":"gǔ shì","hv":"cổ thị","v":"thị trường chứng khoán","e":"最近/股市/變化/很/大。","ep":"Zuìjìn gǔshì biànhuà hěn dà.","ev":"Gần đây thị trường chứng khoán biến động mạnh.","ea":["股市最近變化很大"],"tp":["Zuìjìn","gǔshì","biànhuà","hěn","dà"]}],"tip":{"pat":"(如果)…的話，…","title":"Nếu… thì…","body":"的話 đặt cuối vế điều kiện, nghĩa là \"nếu\". Có thể dùng một mình hoặc đi cùng 如果 cho trang trọng hơn.","zh":"長期投資的話，風險小一點。","py":"Chángqī tóuzī dehuà, fēngxiǎn xiǎo yìdiǎn.","vn":"Nếu đầu tư dài hạn thì rủi ro thấp hơn một chút.","note":"如果明天下跌的話，我就買。 — Nếu mai giảm thì tôi mua."},"dlg":{"people":{"A":"王經理","B":"阿蘭"},"lines":[["A","你看今天的股市了嗎？","Nǐ kàn jīntiān de gǔshì le ma?","Em xem chứng khoán hôm nay chưa?"],["B","看了，銀行股都下跌了。","Kàn le, yínhánggǔ dōu xiàdiē le.","Xem rồi, cổ phiếu ngân hàng đều giảm."],["A","別擔心，長期投資的話，收益還不錯。","Bié dānxīn, chángqī tóuzī dehuà, shōuyì hái búcuò.","Đừng lo, nếu đầu tư dài hạn thì lợi nhuận vẫn khá."],["B","可是我怕風險太大。","Kěshì wǒ pà fēngxiǎn tài dà.","Nhưng em sợ rủi ro lớn quá."],["A","那你可以先買基金，風險小一點。","Nà nǐ kěyǐ xiān mǎi jījīn, fēngxiǎn xiǎo yìdiǎn.","Vậy em mua quỹ trước, rủi ro thấp hơn chút."],["B","好主意，謝謝你的建議！","Hǎo zhǔyì, xièxie nǐ de jiànyì!","Ý hay quá, cảm ơn anh đã góp ý!"]]}},{"id":4,"zh":"匯率外匯","py":"huìlǜ wàihuì","vn":"Tỷ giá & ngoại hối","scene":"Đô la tăng giá, khách xếp hàng đổi ngoại tệ.","words":[{"h":"匯率","p":"huì lǜ","hv":"hối suất","v":"tỷ giá","e":"今天/的/匯率/是/多少？","ep":"Jīntiān de huìlǜ shì duōshǎo?","ev":"Tỷ giá hôm nay là bao nhiêu?","ea":[],"tp":["Jīntiān","de","huìlǜ","shì","duōshǎo"]},{"h":"外匯","p":"wài huì","hv":"ngoại hối","v":"ngoại hối, ngoại tệ","e":"我/在/外匯/部/工作。","ep":"Wǒ zài wàihuì bù gōngzuò.","ev":"Tôi làm ở phòng ngoại hối.","ea":[],"tp":["Wǒ","zài","wàihuì","bù","gōngzuò"]},{"h":"兌換","p":"duì huàn","hv":"đoái hoán","v":"đổi (tiền)","e":"我/想/把/美元/兌換/成/越南盾。","ep":"Wǒ xiǎng bǎ měiyuán duìhuàn chéng yuènándùn.","ev":"Tôi muốn đổi đô la Mỹ sang tiền đồng.","ea":[],"tp":["Wǒ","xiǎng","bǎ","měiyuán","duìhuàn","chéng","yuènándùn"]},{"h":"美元","p":"měi yuán","hv":"mỹ nguyên","v":"đô la Mỹ","e":"一/美元/能/換/多少/人民幣？","ep":"Yì měiyuán néng huàn duōshǎo rénmínbì?","ev":"Một đô la đổi được bao nhiêu nhân dân tệ?","ea":[],"tp":["Yì","měiyuán","néng","huàn","duōshǎo","rénmínbì"]},{"h":"人民幣","p":"rén mín bì","hv":"nhân dân tệ","v":"nhân dân tệ","e":"這/是/五百/塊/人民幣。","ep":"Zhè shì wǔbǎi kuài rénmínbì.","ev":"Đây là năm trăm tệ.","ea":[],"tp":["Zhè","shì","wǔbǎi","kuài","rénmínbì"]},{"h":"越南盾","p":"yuè nán dùn","hv":"Việt Nam thuẫn","v":"đồng Việt Nam (VND)","e":"越南盾/的/匯率/比較/穩定。","ep":"Yuènándùn de huìlǜ bǐjiào wěndìng.","ev":"Tỷ giá tiền đồng khá ổn định.","ea":[],"tp":["Yuènándùn","de","huìlǜ","bǐjiào","wěndìng"]},{"h":"升值","p":"shēng zhí","hv":"thăng trị","v":"tăng giá (đồng tiền)","e":"美元/最近/升值/了。","ep":"Měiyuán zuìjìn shēngzhí le.","ev":"Gần đây đồng đô la đã tăng giá.","ea":["最近美元升值了"],"tp":["Měiyuán","zuìjìn","shēngzhí","le"]},{"h":"貶值","p":"biǎn zhí","hv":"biếm trị","v":"mất giá","e":"去年/日圓/貶值/了/很/多。","ep":"Qùnián rìyuán biǎnzhí le hěn duō.","ev":"Năm ngoái đồng yên mất giá nhiều.","ea":["日圓去年貶值了很多"],"tp":["Qùnián","rìyuán","biǎnzhí","le","hěn","duō"]}],"tip":{"pat":"把 A 換成 / 兌換成 B","title":"Đổi A thành B","body":"Câu 把 đưa tân ngữ (A) lên trước động từ để nhấn vào việc xử lý nó. Sau động từ phải có phần bổ sung, ở đây là 成 + kết quả.","zh":"我想把美元換成越南盾。","py":"Wǒ xiǎng bǎ měiyuán huàn chéng yuènándùn.","vn":"Tôi muốn đổi đô la sang tiền đồng.","note":"Động từ năng nguyện (想, 要) đứng trước 把."},"dlg":{"people":{"A":"王經理","B":"阿蘭"},"lines":[["B","王經理，今天美元兌越南盾的匯率是多少？","Wáng jīnglǐ, jīntiān měiyuán duì yuènándùn de huìlǜ shì duōshǎo?","Anh Vương, tỷ giá USD/VND hôm nay bao nhiêu ạ?"],["A","一美元兌兩萬六千越南盾左右。","Yì měiyuán duì liǎng wàn liù qiān yuènándùn zuǒyòu.","Khoảng 26 nghìn đồng một đô."],["B","美元又升值了！","Měiyuán yòu shēngzhí le!","Đô lại tăng giá rồi!"],["A","是啊，很多客戶來兌換外匯。","Shì a, hěn duō kèhù lái duìhuàn wàihuì.","Ừ, nhiều khách đến đổi ngoại tệ lắm."],["B","那我們的外匯業務會很忙吧。","Nà wǒmen de wàihuì yèwù huì hěn máng ba.","Vậy mảng ngoại hối của mình chắc bận lắm."],["A","對，這個星期大家都要加油！","Duì, zhège xīngqí dàjiā dōu yào jiāyóu!","Đúng, tuần này mọi người cố lên nhé!"]]}},{"id":5,"zh":"辦公室日常","py":"bàngōngshì rìcháng","vn":"Chuyện văn phòng","scene":"Cuối quý, cả phòng chạy báo cáo cho buổi họp sáng mai.","words":[{"h":"開會","p":"kāi huì","hv":"khai hội","v":"họp","e":"我們/下午/三/點/開會。","ep":"Wǒmen xiàwǔ sān diǎn kāihuì.","ev":"Chúng ta họp lúc 3 giờ chiều.","ea":["下午三點我們開會"],"tp":["Wǒmen","xiàwǔ","sān","diǎn","kāihuì"]},{"h":"報告","p":"bào gào","hv":"báo cáo","v":"báo cáo","e":"這/份/報告/明天/要/交。","ep":"Zhè fèn bàogào míngtiān yào jiāo.","ev":"Bản báo cáo này mai phải nộp.","ea":[],"tp":["Zhè","fèn","bàogào","míngtiān","yào","jiāo"]},{"h":"數據","p":"shù jù","hv":"số cứ","v":"số liệu, dữ liệu","e":"請/再/檢查/一下/這些/數據。","ep":"Qǐng zài jiǎnchá yíxià zhèxiē shùjù.","ev":"Xin kiểm tra lại số liệu này.","ea":[],"tp":["Qǐng","zài","jiǎnchá","yíxià","zhèxiē","shùjù"]},{"h":"季度","p":"jì dù","hv":"quý độ","v":"quý (3 tháng)","e":"第三/季度/的/業績/很/好。","ep":"Dì sān jìdù de yèjī hěn hǎo.","ev":"Kết quả kinh doanh quý ba rất tốt.","ea":[],"tp":["Dì sān","jìdù","de","yèjī","hěn","hǎo"]},{"h":"目標","p":"mù biāo","hv":"mục tiêu","v":"mục tiêu","e":"今年/的/目標/是/增長/百分之十。","ep":"Jīnnián de mùbiāo shì zēngzhǎng bǎi fēn zhī shí.","ev":"Mục tiêu năm nay là tăng trưởng 10%.","ea":[],"tp":["Jīnnián","de","mùbiāo","shì","zēngzhǎng","bǎi fēn zhī shí"]},{"h":"完成","p":"wán chéng","hv":"hoàn thành","v":"hoàn thành","e":"這個/月/的/任務/完成/了/嗎？","ep":"Zhège yuè de rènwù wánchéng le ma?","ev":"Nhiệm vụ tháng này hoàn thành chưa?","ea":[],"tp":["Zhège","yuè","de","rènwù","wánchéng","le","ma"]},{"h":"加班","p":"jiā bān","hv":"gia ban","v":"tăng ca, làm thêm giờ","e":"月底/我們/經常/加班。","ep":"Yuèdǐ wǒmen jīngcháng jiābān.","ev":"Cuối tháng chúng tôi hay tăng ca.","ea":["我們月底經常加班"],"tp":["Yuèdǐ","wǒmen","jīngcháng","jiābān"]},{"h":"業績","p":"yè jī","hv":"nghiệp tích","v":"kết quả kinh doanh, doanh số","e":"她/的/業績/是/全行/第一。","ep":"Tā de yèjī shì quánháng dì yī.","ev":"Doanh số của chị ấy đứng đầu toàn ngân hàng.","ea":[],"tp":["Tā","de","yèjī","shì","quánháng","dì yī"]}],"tip":{"pat":"Động từ + 好","title":"Làm xong, làm cho sẵn sàng","body":"好 sau động từ cho biết việc đã hoàn tất và đạt yêu cầu: 寫好, 準備好, 做好.","zh":"報告寫好了嗎？","py":"Bàogào xiě hǎo le ma?","vn":"Báo cáo viết xong chưa?","note":"Phủ định: 還沒寫好. Nhấn mạnh sẵn sàng: 都準備好了."},"dlg":{"people":{"A":"王經理","B":"阿蘭"},"lines":[["A","阿蘭，第三季度的報告寫好了嗎？","Ā Lán, dì sān jìdù de bàogào xiě hǎo le ma?","Lan, báo cáo quý ba viết xong chưa?"],["B","快了，我還在檢查數據。","Kuài le, wǒ hái zài jiǎnchá shùjù.","Sắp xong rồi, em đang kiểm tra số liệu."],["A","我們的業績怎麼樣？","Wǒmen de yèjī zěnmeyàng?","Kết quả của mình thế nào?"],["B","不錯，已經完成了全年目標的百分之八十。","Búcuò, yǐjīng wánchéng le quánnián mùbiāo de bǎi fēn zhī bāshí.","Khá tốt, đã đạt 80% mục tiêu cả năm."],["A","太棒了！明天上午開會的時候，你來介紹一下。","Tài bàng le! Míngtiān shàngwǔ kāihuì de shíhòu, nǐ lái jièshào yíxià.","Tuyệt! Sáng mai họp em trình bày nhé."],["B","好的，今晚我加班準備一下。","Hǎo de, jīnwǎn wǒ jiābān zhǔnbèi yíxià.","Vâng, tối nay em ở lại chuẩn bị."]]}},{"id":6,"zh":"宏觀經濟","py":"hóngguān jīngjì","vn":"Kinh tế vĩ mô","scene":"Ngân hàng trung ương vừa công bố hạ lãi suất.","words":[{"h":"經濟","p":"jīng jì","hv":"kinh tế","v":"kinh tế","e":"越南/經濟/發展/得/很/快。","ep":"Yuènán jīngjì fāzhǎn de hěn kuài.","ev":"Kinh tế Việt Nam phát triển rất nhanh.","ea":[],"tp":["Yuènán","jīngjì","fāzhǎn","de","hěn","kuài"]},{"h":"增長","p":"zēng zhǎng","hv":"tăng trưởng","v":"tăng trưởng","e":"出口/增長/得/很/快。","ep":"Chūkǒu zēngzhǎng de hěn kuài.","ev":"Xuất khẩu tăng trưởng rất nhanh.","ea":[],"tp":["Chūkǒu","zēngzhǎng","de","hěn","kuài"]},{"h":"通貨膨脹","p":"tōng huò péng zhàng","hv":"thông hóa bành trướng","v":"lạm phát","e":"通貨膨脹/讓/東西/越來越/貴。","ep":"Tōnghuò péngzhàng ràng dōngxī yuè lái yuè guì.","ev":"Lạm phát khiến hàng hoá ngày càng đắt.","ea":[],"tp":["Tōnghuò péngzhàng","ràng","dōngxī","yuè lái yuè","guì"]},{"h":"政策","p":"zhèng cè","hv":"chính sách","v":"chính sách","e":"新/政策/下/個/月/開始/實行。","ep":"Xīn zhèngcè xià ge yuè kāishǐ shíxíng.","ev":"Chính sách mới áp dụng từ tháng sau.","ea":["下個月新政策開始實行"],"tp":["Xīn","zhèngcè","xià","ge","yuè","kāishǐ","shíxíng"]},{"h":"央行","p":"yāng háng","hv":"ương hàng","v":"ngân hàng trung ương","e":"央行/決定/降息。","ep":"Yāngháng juédìng jiàngxī.","ev":"Ngân hàng trung ương quyết định hạ lãi suất.","ea":[],"tp":["Yāngháng","juédìng","jiàngxī"]},{"h":"降息","p":"jiàng xī","hv":"giáng tức","v":"hạ lãi suất","e":"降息/以後，貸款/的/人/多/了。","ep":"Jiàngxī yǐhòu, dàikuǎn de rén duō le.","ev":"Sau khi hạ lãi suất, người vay nhiều hơn.","ea":[],"tp":["Jiàngxī","yǐhòu, dàikuǎn","de","rén","duō","le"]},{"h":"升息","p":"shēng xī","hv":"thăng tức","v":"tăng lãi suất","e":"聯準會/可能/會/升息。","ep":"Liánzhǔnhuì kěnéng huì shēngxī.","ev":"Fed có thể sẽ tăng lãi suất.","ea":[],"tp":["Liánzhǔnhuì","kěnéng","huì","shēngxī"]},{"h":"消費","p":"xiāo fèi","hv":"tiêu phí","v":"tiêu dùng","e":"年底/的/消費/會/增加。","ep":"Niándǐ de xiāofèi huì zēngjiā.","ev":"Tiêu dùng cuối năm sẽ tăng.","ea":[],"tp":["Niándǐ","de","xiāofèi","huì","zēngjiā"]}],"tip":{"pat":"為了 + mục đích，…","title":"Để, nhằm","body":"為了 nêu mục đích, thường đứng đầu câu. Vế sau là hành động để đạt mục đích đó.","zh":"為了支持經濟增長，央行降息了。","py":"Wèile zhīchí jīngjì zēngzhǎng, yāngháng jiàngxī le.","vn":"Để hỗ trợ tăng trưởng kinh tế, ngân hàng trung ương đã hạ lãi suất.","note":"Cũng có thể đặt sau: 這個政策是為了… (Chính sách này là để…)"},"dlg":{"people":{"A":"王經理","B":"阿蘭"},"lines":[["B","你聽說了嗎？央行昨天宣布降息了。","Nǐ tīngshuō le ma? Yāngháng zuótiān xuānbù jiàngxī le.","Anh nghe chưa? Hôm qua ngân hàng trung ương công bố hạ lãi suất."],["A","聽說了。這個政策是為了支持經濟增長。","Tīngshuō le. Zhège zhèngcè shì wèile zhīchí jīngjì zēngzhǎng.","Nghe rồi. Chính sách này để hỗ trợ tăng trưởng kinh tế."],["B","降息以後，貸款的客戶會多起來吧？","Jiàngxī yǐhòu, dàikuǎn de kèhù huì duō qǐlái ba?","Hạ lãi suất rồi thì khách vay sẽ nhiều lên nhỉ?"],["A","應該會。消費也可能增加。","Yīnggāi huì. Xiāofèi yě kěnéng zēngjiā.","Chắc vậy. Tiêu dùng cũng có thể tăng."],["B","那通貨膨脹會不會變高？","Nà tōnghuò péngzhàng huì bu huì biàn gāo?","Vậy lạm phát có tăng cao không?"],["A","有可能，所以我們要繼續關注。","Yǒu kěnéng, suǒyǐ wǒmen yào jìxù guānzhù.","Có thể, nên mình phải tiếp tục theo dõi."]]}},{"id":7,"zh":"財務報表","py":"cáiwù bàobiǎo","vn":"Báo cáo tài chính","scene":"Đọc báo cáo tài chính của một doanh nghiệp xin vay.","words":[{"h":"收入","p":"shōu rù","hv":"thu nhập","v":"doanh thu, thu nhập","e":"今年/的/收入/比/去年/高。","ep":"Jīnnián de shōurù bǐ qùnián gāo.","ev":"Doanh thu năm nay cao hơn năm ngoái.","ea":[],"tp":["Jīnnián","de","shōurù","bǐ","qùnián","gāo"]},{"h":"成本","p":"chéng běn","hv":"thành bản","v":"chi phí, giá vốn","e":"我們/要/想/辦法/降低/成本。","ep":"Wǒmen yào xiǎng bànfǎ jiàngdī chéngběn.","ev":"Chúng ta phải tìm cách giảm chi phí.","ea":[],"tp":["Wǒmen","yào","xiǎng","bànfǎ","jiàngdī","chéngběn"]},{"h":"利潤","p":"lì rùn","hv":"lợi nhuận","v":"lợi nhuận","e":"這/家/公司/的/利潤/很/高。","ep":"Zhè jiā gōngsī de lìrùn hěn gāo.","ev":"Lợi nhuận của công ty này rất cao.","ea":[],"tp":["Zhè","jiā","gōngsī","de","lìrùn","hěn","gāo"]},{"h":"虧損","p":"kuī sǔn","hv":"khuy tổn","v":"thua lỗ","e":"那/家/公司/去年/虧損/了。","ep":"Nà jiā gōngsī qùnián kuīsǔn le.","ev":"Công ty đó năm ngoái bị lỗ.","ea":["去年那家公司虧損了"],"tp":["Nà","jiā","gōngsī","qùnián","kuīsǔn","le"]},{"h":"資產","p":"zī chǎn","hv":"tư sản","v":"tài sản","e":"銀行/的/總/資產/增加/了。","ep":"Yínháng de zǒng zīchǎn zēngjiā le.","ev":"Tổng tài sản của ngân hàng đã tăng.","ea":[],"tp":["Yínháng","de","zǒng","zīchǎn","zēngjiā","le"]},{"h":"負債","p":"fù zhài","hv":"phụ trái","v":"nợ phải trả","e":"這/家/公司/的/負債/太/多/了。","ep":"Zhè jiā gōngsī de fùzhài tài duō le.","ev":"Công ty này nợ quá nhiều.","ea":[],"tp":["Zhè","jiā","gōngsī","de","fùzhài","tài","duō","le"]},{"h":"現金流","p":"xiàn jīn liú","hv":"hiện kim lưu","v":"dòng tiền","e":"小/企業/最/怕/現金流/出/問題。","ep":"Xiǎo qìyè zuì pà xiànjīnliú chū wèntí.","ev":"Doanh nghiệp nhỏ sợ nhất dòng tiền có vấn đề.","ea":[],"tp":["Xiǎo","qìyè","zuì","pà","xiànjīnliú","chū","wèntí"]},{"h":"預算","p":"yù suàn","hv":"dự toán","v":"ngân sách","e":"明年/的/預算/還/沒/定。","ep":"Míngnián de yùsuàn hái méi dìng.","ev":"Ngân sách năm sau vẫn chưa chốt.","ea":[],"tp":["Míngnián","de","yùsuàn","hái","méi","dìng"]}],"tip":{"pat":"雖然…，但是…","title":"Tuy… nhưng…","body":"Nối hai ý trái ngược. Có thể bỏ 雖然, nhưng thường giữ 但是 (hoặc 可是).","zh":"雖然收入增長了，但是利潤下降了。","py":"Suīrán shōurù zēngzhǎng le, dànshì lìrùn xiàjiàng le.","vn":"Tuy doanh thu tăng nhưng lợi nhuận lại giảm.","note":"Rất hay dùng khi nhận xét báo cáo: điểm tốt trước, điểm cần lưu ý sau."},"dlg":{"people":{"A":"王經理","B":"阿蘭"},"lines":[["A","這家公司想申請貸款，你看過他們的財務報表了嗎？","Zhè jiā gōngsī xiǎng shēnqǐng dàikuǎn, nǐ kàn guo tāmen de cáiwù bàobiǎo le ma?","Công ty này muốn vay, em xem báo cáo tài chính của họ chưa?"],["B","看過了。他們的收入增長很快，但是成本也很高。","Kàn guo le. Tāmen de shōurù zēngzhǎng hěn kuài, dànshì chéngběn yě hěn gāo.","Xem rồi ạ. Doanh thu tăng nhanh nhưng chi phí cũng cao."],["A","有利潤嗎？","Yǒu lìrùn ma?","Có lãi không?"],["B","去年有一點，前年虧損了。","Qùnián yǒu yìdiǎn, qiánnián kuīsǔn le.","Năm ngoái lãi chút ít, năm kia thì lỗ."],["A","負債多不多？現金流怎麼樣？","Fùzhài duō bu duō? Xiànjīnliú zěnmeyàng?","Nợ có nhiều không? Dòng tiền thế nào?"],["B","負債不太多，現金流還算穩定。","Fùzhài bú tài duō, xiànjīnliú hái suàn wěndìng.","Nợ không nhiều lắm, dòng tiền tạm ổn định."]]}},{"id":8,"zh":"理財服務","py":"lǐcái fúwù","vn":"Tư vấn tài chính cá nhân","scene":"Tư vấn một khách hàng muốn gửi tiền an toàn.","words":[{"h":"理財","p":"lǐ cái","hv":"lý tài","v":"quản lý tài chính cá nhân","e":"很多/年輕人/開始/學/理財。","ep":"Hěn duō niánqīngrén kāishǐ xué lǐcái.","ev":"Nhiều người trẻ bắt đầu học quản lý tài chính.","ea":[],"tp":["Hěn duō","niánqīngrén","kāishǐ","xué","lǐcái"]},{"h":"產品","p":"chǎn pǐn","hv":"sản phẩm","v":"sản phẩm","e":"我們/有/一個/新/的/理財/產品。","ep":"Wǒmen yǒu yí ge xīn de lǐcái chǎnpǐn.","ev":"Chúng tôi có một sản phẩm đầu tư mới.","ea":[],"tp":["Wǒmen","yǒu","yí ge","xīn","de","lǐcái","chǎnpǐn"]},{"h":"推薦","p":"tuī jiàn","hv":"suy tiến","v":"giới thiệu, đề xuất","e":"你/能/給/我/推薦/一下/嗎？","ep":"Nǐ néng gěi wǒ tuījiàn yíxià ma?","ev":"Bạn có thể giới thiệu cho tôi không?","ea":[],"tp":["Nǐ","néng","gěi","wǒ","tuījiàn","yíxià","ma"]},{"h":"合約","p":"hé yuē","hv":"hợp ước","v":"hợp đồng","e":"請/仔細/看/一下/合約。","ep":"Qǐng zǐxì kàn yíxià héyuē.","ev":"Xin xem kỹ hợp đồng.","ea":[],"tp":["Qǐng","zǐxì","kàn","yíxià","héyuē"]},{"h":"簽名","p":"qiān míng","hv":"thiêm danh","v":"ký tên","e":"請/在/這裡/簽名。","ep":"Qǐng zài zhèlǐ qiānmíng.","ev":"Xin ký tên ở đây.","ea":[],"tp":["Qǐng","zài","zhèlǐ","qiānmíng"]},{"h":"手續費","p":"shǒu xù fèi","hv":"thủ tục phí","v":"phí giao dịch","e":"轉帳/要/收/手續費/嗎？","ep":"Zhuǎnzhàng yào shōu shǒuxùfèi ma?","ev":"Chuyển khoản có thu phí không?","ea":[],"tp":["Zhuǎnzhàng","yào","shōu","shǒuxùfèi","ma"]},{"h":"信用卡","p":"xìn yòng kǎ","hv":"tín dụng tạp","v":"thẻ tín dụng","e":"我/的/信用卡/丟/了。","ep":"Wǒ de xìnyòngkǎ diū le.","ev":"Thẻ tín dụng của tôi bị mất rồi.","ea":[],"tp":["Wǒ","de","xìnyòngkǎ","diū","le"]},{"h":"額度","p":"é dù","hv":"ngạch độ","v":"hạn mức","e":"我/想/提高/信用卡/額度。","ep":"Wǒ xiǎng tígāo xìnyòngkǎ édù.","ev":"Tôi muốn nâng hạn mức thẻ tín dụng.","ea":[],"tp":["Wǒ","xiǎng","tígāo","xìnyòngkǎ","édù"]}],"tip":{"pat":"A 還是 B？","title":"A hay B? (hỏi lựa chọn)","body":"Trong câu hỏi lựa chọn dùng 還是, không cần thêm 嗎 ở cuối.","zh":"您想存一年還是兩年？","py":"Nín xiǎng cún yì nián háishì liǎng nián?","vn":"Anh muốn gửi một năm hay hai năm?","note":"Câu khẳng định dùng 或者: 一年或者兩年都可以 — một hay hai năm đều được."},"dlg":{"people":{"A":"客戶","B":"阿蘭"},"lines":[["A","你好，我有一些錢，想做理財。","Nǐ hǎo, wǒ yǒu yìxiē qián, xiǎng zuò lǐcái.","Chào em, tôi có ít tiền, muốn đầu tư sinh lời."],["B","您好！您希望風險高一點還是低一點？","Nín hǎo! Nín xīwàng fēngxiǎn gāo yìdiǎn háishì dī yìdiǎn?","Chào anh! Anh muốn rủi ro cao hay thấp ạ?"],["A","低一點吧，我不想虧錢。","Dī yìdiǎn ba, wǒ bù xiǎng kuī qián.","Thấp thôi, tôi không muốn lỗ."],["B","那我推薦這個產品，期限一年，收益比較穩定。","Nà wǒ tuījiàn zhège chǎnpǐn, qíxiàn yì nián, shōuyì bǐjiào wěndìng.","Vậy em giới thiệu sản phẩm này, kỳ hạn một năm, lợi suất khá ổn định."],["A","有手續費嗎？","Yǒu shǒuxùfèi ma?","Có mất phí không?"],["B","沒有。如果您同意，請在合約上簽名。","Méiyǒu. Rúguǒ nín tóngyì, qǐng zài héyuē shàng qiānmíng.","Không ạ. Nếu anh đồng ý, xin ký vào hợp đồng."]]}}],"ppy":{"cn":{"王经理":"Wáng jīnglǐ","阿兰":"Ā Lán","客户":"kèhù"},"tw":{"王經理":"Wáng jīnglǐ","阿蘭":"Ā Lán","客戶":"kèhù"}}};
+const CN=['一','二','三','四','五','六','七','八'];
+const UI={
+ cn:{brand:'金融汉语',brandPy:'jīnróng hànyǔ',review:'复习',words:'词汇',warm:'温故知新',warmPy:'wēn gù zhī xīn',study:'学',done:'完',doneBig:'完成',lesson:'课',combo:'连对',persona:'阿兰',
+  greet:[['早上好','zǎoshang hǎo'],['中午好','zhōngwǔ hǎo'],['下午好','xiàwǔ hǎo'],['晚上好','wǎnshang hǎo']],
+  praise:[['太棒了！','Tài bàng le'],['很好！','Hěn hǎo'],['真厉害！','Zhēn lìhai'],['完全正确！','Wánquán zhèngquè'],['对了！','Duì le']],
+  fin:[['真厉害！','Zhēn lìhai','Giỏi thật!'],['很不错！','Hěn búcuò','Rất khá!'],['继续加油！','Jìxù jiāyóu','Cố lên nhé!']]},
+ tw:{brand:'金融華語',brandPy:'jīnróng huáyǔ',review:'複習',words:'詞彙',warm:'溫故知新',warmPy:'wēn gù zhī xīn',study:'學',done:'完',doneBig:'完成',lesson:'課',combo:'連對',persona:'阿蘭',
+  greet:[['早安','zǎo ān'],['午安','wǔ ān'],['午安','wǔ ān'],['晚上好','wǎnshàng hǎo']],
+  praise:[['太棒了！','Tài bàng le'],['很好！','Hěn hǎo'],['真厲害！','Zhēn lìhài'],['完全正確！','Wánquán zhèngquè'],['對了！','Duì le']],
+  fin:[['真厲害！','Zhēn lìhài','Giỏi thật!'],['很不錯！','Hěn búcuò','Rất khá!'],['繼續加油！','Jìxù jiāyóu','Cố lên nhé!']]}
+};
+
+/* =================== STORAGE =================== */
+const KEY='hntc-v1';
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let S=Object.assign({xp:0,streak:0,last:null,days:[],done:{},srs:{},rate:0.8,sfx:true,hv:true,script:'tw',focus:'py'},store.get(KEY,{}));
+const save=()=>store.set(KEY,S);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+function curStreak(){return (S.last===today()||S.last===addDays(-1))?S.streak:0}
+
+let UNITS=[],ALL=[];
+const ui=()=>UI[S.script];
+const PF=()=>S.focus==='py';
+function useScript(){UNITS=DATA[S.script];ALL=[];UNITS.forEach(u=>u.words.forEach((w,i)=>{w.id=u.id+'-'+i;w.u=u.id;ALL.push(w)}));
+ document.documentElement.classList.toggle('tw',S.script==='tw');document.body.classList.toggle('pyfirst',PF());pickVoice()}
+
+/* =================== UTIL =================== */
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const unitOf=id=>UNITS.find(u=>u.id===id);
+const ICON={
+ spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+ play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+ x:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+ back:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>'
+};
+
+/* pinyin tones */
+const TM={a:'āáǎà',e:'ēéěè',i:'īíǐì',o:'ōóǒò',u:'ūúǔù','ü':'ǖǘǚǜ'};
+function toneOf(s){for(const ch of s){for(const v in TM){const k=TM[v].indexOf(ch);if(k>=0)return k+1}}return 5}
+function strip(s){let r='';for(const ch of s){let f=ch;for(const v in TM){if(TM[v].includes(ch))f=v}r+=f}return r}
+function mark(s,t){const p=strip(s);if(t===5)return p;let i=p.indexOf('a');if(i<0)i=p.indexOf('e');if(i<0&&p.includes('ou'))i=p.indexOf('o');
+ if(i<0){for(let k=p.length-1;k>=0;k--){if('aeiouü'.includes(p[k])){i=k;break}}}if(i<0)return p;return p.slice(0,i)+TM[p[i]][t-1]+p.slice(i+1)}
+function pyOptions(w){const sy=w.p.split(' ');const right=sy.join('');const set=new Set([right]);let g=0;
+ while(set.size<4&&g++<80){const v=sy.slice();const n=1+Math.floor(Math.random()*Math.min(2,sy.length));
+  for(let k=0;k<n;k++){const i=Math.floor(Math.random()*sy.length);let t;do{t=1+Math.floor(Math.random()*4)}while(t===toneOf(v[i]));v[i]=mark(v[i],t)}
+  set.add(v.join(''))}return shuffle([...set])}
+const pyJoin=w=>w.p.replace(/ /g,'');
+const nz=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/v/g,'u').replace(/[^a-z]/g,'');
+function hzHTML(w,plain){const ch=[...w.h],sy=w.p.split(' ');
+ return `<span class="hzw ${plain?'plain':''}">`+ch.map((c,i)=>`<span class="hzc t${plain?5:toneOf(sy[i]||'')}">${plain?'':`<span class="py">${sy[i]||''}</span>`}<span class="ch">${c}</span></span>`).join('')+'</span>'}
+const ow=x=>`<span class="ow"><span class="ow-py">${pyJoin(x)}</span><span class="ow-hz">${x.h}</span></span>`;
+const sentTokens=w=>w.e.split('/');
+const sentText=w=>w.e.replace(/\//g,'');
+const tokClean=t=>t.replace(/[。？！]$/,'');
+function exHTML(w){return sentTokens(w).map(t=>tokClean(t)===w.h?`<mark>${t}</mark>`:t).join('')}
+function exPyHTML(w){const ti=sentTokens(w).findIndex(t=>tokClean(t)===w.h);return w.tp.length?w.tp.map((p,i)=>i===ti?`<mark>${p}</mark>`:p).join(' '):w.ep}
+const exBlock=w=>`<div class="exb"><div class="ex-zh">${exHTML(w)}</div><div class="ex-py">${exPyHTML(w)}</div><div class="ex-vn">${w.ev}</div></div>`;
+
+/* =================== AUDIO =================== */
+const TTS={ok:'speechSynthesis' in window,voice:null,exact:null,checked:false};
+function pickVoice(){if(!TTS.ok)return;const vs=speechSynthesis.getVoices();if(!vs.length)return;TTS.checked=true;
+ const want=S.script==='tw'?/zh[-_]TW/i:/zh[-_]CN/i;
+ TTS.exact=vs.find(v=>want.test(v.lang))||null;
+ TTS.voice=TTS.exact||vs.find(v=>/zh[-_](CN|TW)/i.test(v.lang))||vs.find(v=>/^(zh|cmn)/i.test(v.lang))||null}
+if(TTS.ok){speechSynthesis.onvoiceschanged=()=>{pickVoice();if(view==='home')render()}}
+function utter(text,rate){const u=new SpeechSynthesisUtterance(text);u.lang=S.script==='tw'?'zh-TW':'zh-CN';if(TTS.voice)u.voice=TTS.voice;u.rate=rate||S.rate;return u}
+function say(text,rate,onstart){if(!TTS.ok)return;try{speechSynthesis.cancel();const u=utter(text,rate);if(onstart)u.onstart=onstart;speechSynthesis.speak(u)}catch(e){}}
+let AC=null;
+function beep(fs,dur,type,gap){if(!S.sfx)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime+.01;
+ fs.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;const s=t0+i*(gap||.09);
+  g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.16,s+.012);g.gain.exponentialRampToValueAtTime(.0001,s+(dur||.14));
+  o.connect(g).connect(AC.destination);o.start(s);o.stop(s+(dur||.14)+.03)})}catch(e){}}
+const sfx={ok:()=>beep([659,988],.16),bad:()=>beep([233,185],.2,'triangle',.12),tap:()=>beep([520],.05,'sine'),win:()=>beep([523,659,784,1047,1319],.22,'sine',.11)};
+
+/* =================== SRS =================== */
+const IV=[1,1,2,4,7,15];
+function srsSeen(w){if(!S.srs[w.id]){S.srs[w.id]={b:0,due:today()}}}
+function srsGrade(w,ok){const r=S.srs[w.id]||{b:0};if(ok){r.b=Math.min(r.b+1,5);r.due=addDays(IV[r.b])}else{r.b=0;r.due=today()}S.srs[w.id]=r;save()}
+const learned=()=>ALL.filter(w=>S.srs[w.id]);
+const dueList=(exceptU)=>learned().filter(w=>w.u!==exceptU&&S.srs[w.id].due<=today()).sort((a,b)=>S.srs[a.id].b-S.srs[b.id].b);
+
+/* =================== QUESTIONS =================== */
+function makeQ(type,w){
+ if(type==='listen'&&!TTS.ok)type='type';
+ const same=shuffle(ALL.filter(x=>x.u===w.u&&x.id!==w.id)).slice(0,3);
+ if(type==='type')return{t:'type',type,w,g:true,val:''};
+ if(type==='pinyin'){const py=pyOptions(w);return{t:'mc',type,w,g:true,two:true,opts:py.map(p=>`<span class="opt-py">${p}</span>`),ans:py.indexOf(pyJoin(w))}}
+ if(type==='fill'){const other=shuffle(ALL.filter(x=>x.u!==w.u&&[...x.h].length===[...w.h].length)).slice(0,3);const o=shuffle([w,...other]);
+  return{t:'mc',type,w,g:true,two:true,opts:o.map(ow),ans:o.indexOf(w)}}
+ const o=shuffle([w,...same]);
+ if(type==='mc_meaning')return{t:'mc',type,w,g:true,opts:o.map(x=>`<span class="opt-vn">${x.v}</span>`),ans:o.indexOf(w)};
+ return{t:'mc',type,w,g:true,two:true,opts:o.map(ow),ans:o.indexOf(w)}; // mc_hanzi, listen
+}
+function makeBuild(w){const tk=sentTokens(w);const m=tk[tk.length-1].match(/[。？！]$/);
+ return{t:'build',w,g:true,toks:tk.map(tokClean),tp:w.tp,order:shuffle(tk.map((_,i)=>i)),picked:[],punct:m?m[0]:''}}
+function makeReplies(u,n){const L2=u.dlg.lines;const idx=shuffle(L2.map((l,i)=>i).filter(i=>i>0&&L2[i][0]==='B')).slice(0,n).sort((a,b)=>a-b);
+ return idx.map(i=>{const pool=shuffle(UNITS.filter(x=>x.id!==u.id).flatMap(x=>x.dlg.lines.filter(l=>l[0]==='B'))).slice(0,2);
+  const o=shuffle([L2[i],...pool]);return{t:'reply',u,prompt:L2[i-1],right:L2[i],opts:o,ans:o.indexOf(L2[i]),g:true}})}
+const MIX=['type','listen','mc_meaning','pinyin','fill','mc_hanzi'];
+function makeMatch(ws){return{t:'match',ws,right:shuffle(ws.map(w=>w.id)),done:[],sel:null,bad:null}}
+
+function buildLesson(u){
+ const st=[];const ws=u.words;
+ const due=dueList(u.id).slice(0,4);
+ if(due.length){st.push({t:'warm',n:due.length});due.forEach((w,i)=>st.push(makeQ(['listen','pinyin','type','mc_meaning'][i%4],w)))}
+ st.push({t:'cover',u});
+ ws.slice(0,4).forEach(w=>st.push({t:'learn',w,k:ws.indexOf(w)}));
+ st.push(makeMatch(ws.slice(0,4)));
+ ws.slice(4).forEach(w=>st.push({t:'learn',w,k:ws.indexOf(w)}));
+ st.push(makeMatch(ws.slice(4)));
+ st.push({t:'tip',u});
+ const r=Math.floor(Math.random()*MIX.length);
+ shuffle(ws).forEach((w,i)=>st.push(makeQ(MIX[(i+r)%MIX.length],w)));
+ shuffle(ws).slice(0,2).forEach(w=>st.push(makeBuild(w)));
+ st.push({t:'dlg',u});
+ makeReplies(u,2).forEach(q=>st.push(q));
+ return st;
+}
+function buildReview(){
+ let ws=dueList();if(ws.length<8)ws=ws.concat(shuffle(learned().filter(w=>!ws.includes(w)))).slice(0,8);else ws=ws.slice(0,8);
+ const st=[];const r=Math.floor(Math.random()*MIX.length);
+ ws.forEach((w,i)=>st.push(makeQ(MIX[(i+r)%MIX.length],w)));
+ shuffle(ws).slice(0,2).forEach(w=>st.push(makeBuild(w)));
+ shuffle(ws).slice(0,2).forEach((w,i)=>st.push(makeQ(i?'type':'pinyin',w)));
+ return st;
+}
+
+/* =================== STATE =================== */
+let view='home', L=null, W={f:0}, confirmReset=false, timerId=null;
+const root=document.getElementById('app');
+function nextUnit(){return UNITS.find(u=>!S.done[u.id])||UNITS.slice().sort((a,b)=>(S.done[a.id]||0)-(S.done[b.id]||0))[0]}
+function newL(mode,u,steps){return{mode,u,steps,i:0,start:Date.now(),tot:0,cor:0,xp:0,combo:0,best:0,fb:null,exit:false,showPy:true,showVn:false}}
+function startLesson(uid){const u=unitOf(+uid);L=newL('unit',u,buildLesson(u));view='lesson';enter()}
+function startReview(){if(!learned().length)return;L=newL('review',null,buildReview());view='lesson';enter()}
+function enter(){clearInterval(timerId);timerId=setInterval(()=>{const t=document.getElementById('timer');if(t&&L)t.textContent=fmt(Date.now()-L.start)},1000);render();onStepEnter()}
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+function onStepEnter(){const st=L&&L.steps[L.i];if(!st)return;
+ if(st.t==='learn'){srsSeen(st.w);save();say(st.w.h)}
+ if(st.t==='mc'&&['listen','mc_meaning','pinyin'].includes(st.type))say(st.w.h);
+ if(st.t==='type'){say(st.w.h);focusInput()}
+ if(st.t==='reply')say(st.prompt[1]);
+}
+function focusInput(){const i=document.getElementById('pyin');if(i)try{i.focus({preventScroll:true})}catch(e){i.focus()}}
+
+function grade(ok,st){
+ if(!st.retry){L.tot++;if(ok)L.cor++}
+ if(ok){L.combo++;L.best=Math.max(L.best,L.combo);const gain=(st.retry?5:10)+(L.combo%5===0?5:0);L.xp+=gain;sfx.ok();celebrate(gain,L.combo)}
+ else{L.combo=0;sfx.bad();let again;
+  if(st.t==='mc'||st.t==='type')again=makeQ(st.type,st.w);else if(st.t==='build')again=makeBuild(st.w);
+  else{again=Object.assign({},st,{opts:shuffle(st.opts)});again.ans=again.opts.indexOf(st.right)}
+  again.retry=true;L.steps.push(again)}
+ if(st.w)srsGrade(st.w,ok);
+ L.fb={ok,p:ui().praise[Math.floor(Math.random()*5)]};
+}
+
+function finish(){
+ clearInterval(timerId);
+ const d=today();
+ if(S.last!==d){S.streak=(S.last===addDays(-1))?S.streak+1:1;S.last=d}
+ if(!S.days.includes(d))S.days.push(d);S.days=S.days.slice(-90);
+ L.xp+=20;S.xp+=L.xp;
+ if(L.mode==='unit')S.done[L.u.id]=(S.done[L.u.id]||0)+1;
+ save();view='done';render();sfx.win();confetti();window.scrollTo(0,0);
+}
+
+/* =================== VIEWS =================== */
+function greet(){const h=new Date().getHours();const g=ui().greet;const vn=['Chào buổi sáng','Chào buổi trưa','Chào buổi chiều','Chào buổi tối'];const k=h<11?0:h<13?1:h<18?2:3;return[g[k][0],g[k][1],vn[k]]}
+function seg(act,cur,opts){return `<div class="seg">${opts.map(([v,l])=>`<button data-act="${act}" data-arg="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`}
+function viewHome(){
+ const nu=nextUnit(),st=curStreak(),lw=learned().length,due=dueList().length,g=greet(),U=ui();
+ const mon=new Date();const wd=(mon.getDay()+6)%7;mon.setDate(mon.getDate()-wd);
+ const week=['T2','T3','T4','T5','T6','T7','CN'].map((l,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=ymd(d);const on=S.days.includes(k);return`<div class="day ${on?'on':''} ${k===today()?'today':''}"><i>${on?U.study:''}</i><span>${l}</span></div>`}).join('');
+ const doneCount=UNITS.filter(u=>S.done[u.id]).length;
+ const rateKey=S.rate<0.7?'0.6':S.rate<0.9?'0.8':'1';
+ let voiceNote='';
+ if(!TTS.ok)voiceNote='<p class="note">Trình duyệt này không đọc được tiếng Trung, câu hỏi nghe sẽ tự đổi sang dạng gõ pinyin.</p>';
+ else if(TTS.checked&&!TTS.voice)voiceNote='<p class="note">Máy chưa có giọng đọc tiếng Trung nên phát âm có thể sai. Trên iPhone: Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Trung (Đài Loan).</p>';
+ else if(TTS.checked&&!TTS.exact&&S.script==='tw')voiceNote='<p class="note">Máy chưa có giọng Đài Loan, đang dùng giọng tiếng Trung khác. Trên iPhone có thể tải thêm ở Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Trung (Đài Loan).</p>';
+ const chip=w=>PF()?`<span class="chip pyf">${pyJoin(w)}</span>`:`<span class="chip">${w.h}</span>`;
+ return `<main class="wrap">
+ <header class="top">
+  <div><div class="hello"><span class="hz">${g[0]}</span> ${g[1]} · ${g[2]}</div><span class="brand-zh">${U.brand}</span><span class="brand-py">${U.brandPy}</span><span class="brand-vn">Tiếng Trung tài chính – ngân hàng · HSK 3–4</span></div>
+  <div class="streak ${st?'on':''}"><span class="seal-mini">${st}</span><span>ngày<br>liên tục</span></div>
+ </header>
+ <div class="stats"><span><b>${S.xp}</b>XP</span><span><b>${lw}</b>/ ${ALL.length} từ đã học</span><span><b>${doneCount}</b>/ 8 bài</span></div>
+ <section class="week" aria-label="Tuần này">${week}</section>
+
+ <section class="pass anim-in">
+  <div class="pass-band"><span>Bài hôm nay</span><span>~18 phút</span></div>
+  <div class="pass-body">
+   ${S.done[nu.id]?`<span class="seal stamp-done">${U.done}</span>`:''}
+   <div class="pass-no">第${CN[nu.id-1]}${U.lesson} · Bài ${nu.id}</div>
+   <div class="brand-py">${nu.py}</div>
+   <h1 class="pass-title">${nu.zh}</h1>
+   <div class="pass-vn">${nu.vn}</div>
+   <div class="chips">${nu.words.map(chip).join('')}</div>
+   <div class="meta"><span>8 từ mới</span><span>1 mẫu ngữ pháp</span><span>1 hội thoại</span>${dueList(nu.id).length?`<span>+ ôn ${Math.min(4,dueList(nu.id).length)} từ cũ</span>`:''}</div>
+   <button class="btn" data-act="start" data-arg="${nu.id}">${S.done[nu.id]?'Học lại bài này':'Bắt đầu học'}</button>
+  </div>
+ </section>
+
+ <section class="quick">
+  <button class="qbtn" data-act="review" ${lw?'':'disabled'}><span class="qz">${U.review}</span><b>Ôn nhanh 5 phút</b><span>${lw?(due?due+' từ đến hạn ôn':'Ôn ngẫu nhiên từ đã học'):'Học xong bài 1 để mở'}</span></button>
+  <button class="qbtn" data-act="words"><span class="qz">${U.words}</span><b>Sổ từ vựng</b><span>${ALL.length} từ · bấm để nghe</span></button>
+ </section>
+
+ <section>
+  <h2 class="sec">Lộ trình 8 bài</h2>
+  <div class="route">${UNITS.map(u=>`<button class="urow ${u.id===nu.id?'next':''}" data-act="start" data-arg="${u.id}">
+    <span class="n">${CN[u.id-1]}</span><span class="t">${PF()?`<b class="pyf" style="font-size:16px">${u.py}</b><span>${u.zh} · ${u.vn}</span>`:`<b>${u.zh}</b><span>${u.vn}</span>`}</span>
+    ${S.done[u.id]?`<span class="seal">${U.done}</span>`:(u.id===nu.id?'<span class="pill">Tiếp theo</span>':'')}</button>`).join('')}</div>
+ </section>
+
+ <section>
+  <h2 class="sec">Cài đặt</h2>
+  <div class="settings">
+   <div class="srow"><span>Chữ viết &amp; giọng</span>${seg('script',S.script,[['tw','繁 Đài Loan'],['cn','简 Đại lục']])}</div>
+   <div class="srow"><span>Hiển thị nổi bật</span>${seg('focus',S.focus,[['py','Pinyin'],['hz','Chữ Hán']])}</div>
+   <div class="srow"><span>Tốc độ đọc</span>${seg('rate',rateKey,[['0.6','Chậm'],['0.8','Vừa'],['1','Thường']])}</div>
+   <div class="srow"><span>Âm Hán Việt</span>${seg('hv',S.hv?1:0,[[1,'Bật'],[0,'Tắt']])}</div>
+   <div class="srow"><span>Hiệu ứng âm thanh</span>${seg('sfx',S.sfx?1:0,[[1,'Bật'],[0,'Tắt']])}</div>
+   <div class="srow"><span class="legend"><span class="t1"><b>ā</b> thanh 1</span><span class="t2"><b>á</b> thanh 2</span><span class="t3"><b>ǎ</b> thanh 3</span><span class="t4"><b>à</b> thanh 4</span></span></div>
+   <div class="srow">${confirmReset?`<span>Xoá hết tiến độ học?</span><span style="display:flex;gap:14px"><button class="linkbtn" data-act="resetYes">Xoá</button><button data-act="resetNo" style="font-weight:600;font-size:13px">Huỷ</button></span>`:`<span class="note">Tiến độ lưu trên trình duyệt của máy này.</span><button class="linkbtn" data-act="reset">Xoá tiến độ</button>`}</div>
+  </div>
+  ${voiceNote}
+ </section>
+ </main>`;
+}
+
+function viewWords(){
+ const list=ALL.filter(w=>!W.f||w.u===W.f);
+ return `<main class="wrap">
+  <div class="wtop"><button class="xbtn" data-act="home" aria-label="Về trang chủ">${ICON.back}</button><h1>Sổ từ vựng</h1></div>
+  <div class="filters"><button data-act="wf" data-arg="0" aria-pressed="${!W.f}">Tất cả</button>${UNITS.map(u=>`<button data-act="wf" data-arg="${u.id}" aria-pressed="${W.f===u.id}">${CN[u.id-1]} · ${u.vn}</button>`).join('')}</div>
+  <div class="wlist">${list.map(w=>{const r=S.srs[w.id];const b=r?r.b+1:0;const sy=w.p.split(' ');return`<button class="wrow" data-act="say" data-arg="${esc(w.h)}">
+    <span class="wh">${[...w.h].map((c,i)=>`<span class="t${toneOf(sy[i])}">${c}</span>`).join('')}</span>
+    <span class="wm"><b>${sy.map(s=>`<span class="t${toneOf(s)}">${s}</span>`).join('')}</b><span>${w.v}</span>${S.hv?`<small>${w.hv}</small>`:''}</span>
+    <span class="lvl" title="Mức nhớ">${[0,1,2,3,4,5].map(k=>`<i class="${k<b?'on':''}"></i>`).join('')}</span></button>`}).join('')}</div>
+  <p class="note">Vạch bên phải là mức nhớ: trả lời đúng càng nhiều lần, từ càng ít bị đưa ra ôn lại.</p>
+ </main>`;
+}
+
+function viewDone(){
+ const acc=L.tot?Math.round(L.cor/L.tot*100):100;const mins=Math.max(1,Math.round((Date.now()-L.start)/60000));
+ const f=ui().fin[acc>=90?0:acc>=70?1:2];
+ return `<main class="wrap" style="padding-top:36px">
+  <div class="card center anim-in">
+   <div class="stamp-big">${ui().doneBig}</div>
+   <div class="big-hz" style="font-size:36px">${f[0]}</div>
+   <div class="pyf" style="color:var(--muted);margin-top:-8px">${f[1]} — ${f[2]}</div>
+   <p style="margin:0">${L.mode==='unit'?`Xong bài ${L.u.id}: ${L.u.vn}.`:'Xong phần ôn nhanh.'} Chuỗi học: <b>${curStreak()} ngày</b>.</p>
+   <div class="donegrid">
+    <div class="dstat gold"><b>+${L.xp}</b><span>XP</span></div>
+    <div class="dstat"><b>${acc}%</b><span>đúng lần đầu</span></div>
+    <div class="dstat"><b>${mins}′</b><span>thời gian</span></div>
+   </div>
+   ${L.best>=5?`<p class="note">Chuỗi đúng dài nhất: ${L.best} câu liên tiếp.</p>`:''}
+  </div>
+  <button class="btn" data-act="home">Về trang chủ</button>
+  <button class="btn ghost" data-act="review">Ôn nhanh thêm 5 phút</button>
+ </main>`;
+}
+
+/* ----- lesson step views ----- */
+const LEGEND='<div class="legend" style="justify-content:center"><span class="t1"><b>ā</b> thanh 1</span><span class="t2"><b>á</b> thanh 2</span><span class="t3"><b>ǎ</b> thanh 3</span><span class="t4"><b>à</b> thanh 4</span><span class="t5"><b>a</b> thanh nhẹ</span></div>';
+function stepView(st){
+ const U=ui();
+ switch(st.t){
+ case 'warm':return `<div class="card center anim-in"><div class="kicker">Khởi động</div><div class="big-hz">${U.warm}</div><div class="pyf" style="color:var(--muted);margin-top:-8px">${U.warmPy} · ôn cố tri tân</div><p style="margin:0">Ôn cái cũ để biết cái mới. Trước bài mới, mình ôn nhanh ${st.n} từ đã học.</p></div>`;
+ case 'cover':{const u=st.u;return `<div class="card center anim-in"><div class="cover-no">第${CN[u.id-1]}${U.lesson}</div><div class="cover-zh">${u.zh}</div><div class="cover-py">${u.py}</div><div class="cover-vn">${u.vn}</div><p style="margin:0;color:var(--muted)">${u.scene}</p><div class="chips" style="justify-content:center">${u.words.map(w=>PF()?`<span class="chip pyf">${pyJoin(w)}</span>`:`<span class="chip">${w.h}</span>`).join('')}</div>${LEGEND}<p class="note">Màu chữ cho biết thanh điệu. Bấm vào chữ bất cứ lúc nào để nghe.</p></div>`}
+ case 'learn':{const w=st.w;return `<div class="kicker">Từ mới · ${st.k+1}/8</div><div class="card anim-in">
+   <button class="bigsay" data-act="say" data-arg="${esc(w.h)}">${hzHTML(w)}<span class="spk">${ICON.spk} Nghe lại</span></button>
+   <div class="meaning">${w.v}</div>${S.hv?`<div class="hv">Hán Việt: <b>${w.hv}</b></div>`:''}
+   <button class="ex" data-act="say" data-arg="${esc(sentText(w))}"><span class="playc">${ICON.play}</span>${exBlock(w)}</button>
+  </div>`}
+ case 'match':return `<div class="qtitle">Nối từ với nghĩa</div><div class="match anim-in">
+   <div class="col">${st.ws.map(w=>`<button class="mt ${st.done.includes(w.id)?'done':''} ${st.sel&&st.sel.s==='L'&&st.sel.id===w.id?'sel':''} ${st.bad&&st.bad.L===w.id?'bad':''}" data-act="mL" data-arg="${w.id}" ${st.done.includes(w.id)?'disabled':''}>${ow(w)}</button>`).join('')}</div>
+   <div class="col">${st.right.map(id=>{const w=ALL.find(x=>x.id===id);return`<button class="mt vnt ${st.done.includes(id)?'done':''} ${st.sel&&st.sel.s==='R'&&st.sel.id===id?'sel':''} ${st.bad&&st.bad.R===id?'bad':''}" data-act="mR" data-arg="${id}" ${st.done.includes(id)?'disabled':''}>${w.v}</button>`}).join('')}</div></div>`;
+ case 'tip':{const t=st.u.tip;return `<div class="kicker">Ngữ pháp nhanh · ${t.title}</div><div class="card tip anim-in"><p class="tip-pat">${t.pat}</p><p>${t.body}</p>
+   <button class="ex" data-act="say" data-arg="${esc(t.zh)}"><span class="playc">${ICON.play}</span><div class="exb"><div class="ex-zh">${t.zh}</div><div class="ex-py">${t.py}</div><div class="ex-vn">${t.vn}</div></div></button>
+   <p class="note">${t.note}</p></div>`}
+ case 'mc':return mcView(st);
+ case 'type':{const w=st.w;return `<div class="qtitle">Nghe rồi gõ pinyin</div><div class="card center anim-in">
+   <button class="bigsay" data-act="say" data-arg="${esc(w.h)}">${hzHTML(w,true)}<span class="spk">${ICON.spk} Nghe</span></button>
+   <div class="meaning">${w.v}</div>
+   <input id="pyin" class="pyin" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="gõ pinyin…" aria-label="Pinyin" value="${esc(st.val)}" ${L.fb?'disabled':''}>
+   <p class="note">Không cần dấu thanh. Chữ ü gõ v hoặc u.</p></div>`}
+ case 'build':{const used=st.picked;const tk=i=>`<span class="tk-py">${st.tp[i]||''}</span><span class="tk-hz">${st.toks[i]}</span>`;
+  return `<div class="qtitle">Sắp xếp thành câu tiếng Trung</div><p class="prompt-vn anim-in">“${st.w.ev}”</p>
+   <div class="answer-line">${used.map((i,k)=>`<button class="tok" data-act="unpick" data-arg="${k}" ${L.fb?'disabled':''}>${tk(i)}</button>`).join('')}</div>
+   <div class="bank">${st.order.map(i=>`<button class="tok ${used.includes(i)?'used':''}" data-act="tpick" data-arg="${i}" ${used.includes(i)||L.fb?'disabled':''}>${tk(i)}</button>`).join('')}</div>`}
+ case 'dlg':{const d=st.u.dlg;const ppy=DATA.ppy[S.script];return `<div class="kicker">Hội thoại · ${st.u.vn}</div><div class="qtitle">${st.u.scene}</div>
+   <div class="dlg-tools"><button class="tg play" data-act="playall">${ICON.play} Nghe cả đoạn</button><button class="tg" data-act="tgpy" aria-pressed="${L.showPy}">Pinyin</button><button class="tg" data-act="tgvn" aria-pressed="${L.showVn}">Tiếng Việt</button></div>
+   <div class="chat anim-in">${d.lines.map((l,i)=>`<button class="bub ${l[0]==='B'?'me':''}" id="bub${i}" data-act="sayline" data-arg="${i}"><span class="who">${d.people[l[0]]} · ${ppy[d.people[l[0]]]||''}</span><span class="zh">${l[1]}</span>${L.showPy?`<span class="py">${l[2]}</span>`:''}${L.showVn?`<span class="vn">${l[3]}</span>`:''}</button>`).join('')}</div>
+   <p class="note">Bấm từng câu để nghe rồi đọc theo. Đọc xong một lượt, thử tắt pinyin và đọc lại.</p>`}
+ case 'reply':{const who=st.u.dlg.people;return `<div class="qtitle">Bạn là ${U.persona}. Đáp lại thế nào?</div>
+   <button class="bub anim-in" data-act="say" data-arg="${esc(st.prompt[1])}"><span class="who">${who[st.prompt[0]]}</span><span class="zh">${st.prompt[1]}</span><span class="py">${st.prompt[2]}</span>${L.fb?`<span class="vn">${st.prompt[3]}</span>`:''}</button>
+   <div class="opts">${st.opts.map((o,i)=>`<button class="opt ${optCls(st,i)}" data-act="pick" data-arg="${i}" ${L.fb?'disabled':''}><span class="rb"><span class="rzh">${o[1]}</span><span class="rsub">${o[2]}</span></span></button>`).join('')}</div>`}
+ }
+ return '';
+}
+function optCls(st,i){if(!L.fb)return'';if(i===st.ans)return'ok';if(i===st.chosen)return'bad';return''}
+function mcView(st){const w=st.w;let head='';
+ if(st.type==='mc_meaning')head=`<div class="qtitle">Từ này nghĩa là gì?</div><button class="bigsay anim-in" data-act="say" data-arg="${esc(w.h)}">${hzHTML(w)}<span class="spk">${ICON.spk} Nghe</span></button>`;
+ if(st.type==='mc_hanzi')head=`<div class="qtitle">Từ nào có nghĩa “${w.v}”?</div>`;
+ if(st.type==='listen')head=`<div class="qtitle">Nghe và chọn từ đúng</div><button class="listen-btn anim-in" data-act="say" data-arg="${esc(w.h)}" aria-label="Phát âm">${ICON.spk}</button><button class="slow" data-act="say" data-arg="${esc(w.h)}" data-slow="1">Nghe chậm</button>`;
+ if(st.type==='pinyin')head=`<div class="qtitle">Nghe rồi chọn pinyin đúng thanh điệu</div><button class="bigsay anim-in" data-act="say" data-arg="${esc(w.h)}">${hzHTML(w,true)}<span class="spk">${ICON.spk} Nghe</span></button><p class="note" style="text-align:center">Nghĩa: ${w.v}</p>`;
+ if(st.type==='fill'){const tk=sentTokens(w);const ti=tk.findIndex(t=>tokClean(t)===w.h);const blank=`<span class="blank">${L.fb?w.h:'＿＿'}</span>`;
+  const zh=tk.map((t,i)=>i===ti?blank+t.slice(tokClean(t).length):t).join('');
+  const py=w.tp.length?w.tp.map((p,i)=>i===ti?`<span class="blank">${L.fb?p:'＿＿'}</span>`:p).join(' '):'';
+  head=`<div class="qtitle">Điền từ vào chỗ trống</div><div class="card anim-in"><div class="fillwrap"><div class="blank-sent">${zh}</div><div class="fill-py">${py}</div></div><p class="note" style="text-align:center">${w.ev}</p></div>`}
+ return head+`<div class="opts ${st.two?'two':''}">${st.opts.map((o,i)=>`<button class="opt ${optCls(st,i)}" data-act="pick" data-arg="${i}" ${L.fb?'disabled':''}>${o}</button>`).join('')}</div>`;
+}
+
+function fbDetail(st){
+ const wl=w=>`<span class="pyf" style="font-size:16px;font-weight:600;color:var(--ink)">${pyJoin(w)}</span> <span class="hz">${w.h}</span> · ${w.v}`;
+ if(st.t==='type')return wl(st.w)+(L.fb.ok?'':`<br><span class="pyf">Bạn gõ: ${esc(st.val||'(trống)')}</span>`);
+ if(st.t==='mc'&&st.type==='fill')return `<span class="hz">${sentText(st.w)}</span><br><span class="pyf">${st.w.ep}</span>`;
+ if(st.t==='mc')return wl(st.w);
+ if(st.t==='build')return `<span class="hz">${sentText(st.w)}</span><br><span class="pyf">${st.w.ep}</span>`;
+ if(st.t==='reply')return `<span class="hz">${st.right[1]}</span><br><span class="pyf">${st.right[2]}</span><br>${st.right[3]}`;
+ return '';
+}
+function actionBar(st){
+ if(L.exit)return `<div class="abar"><div class="abar-in"><div style="font-weight:700">Dừng bài học? Kết quả bài này sẽ không được tính.</div><div class="exitask"><button class="btn ghost" data-act="exitNo">Học tiếp</button><button class="btn" data-act="exitYes" style="background:var(--bad);box-shadow:none;color:var(--surface)">Dừng</button></div></div></div>`;
+ if(L.fb){const ok=L.fb.ok;const p=L.fb.p;return `<div class="abar ${ok?'ok':'bad'}"><div class="abar-in">
+   <div class="fb-title">${ok?`<span class="hz">${p[0]}</span><span class="pyf" style="font-size:14px">${p[1]}</span><span>Chính xác</span>`:'<span>Chưa đúng. Đáp án:</span>'}</div>
+   <div class="fb-detail">${fbDetail(st)}</div>
+   <button class="btn" data-act="next">Tiếp tục</button></div></div>`}
+ let inner='';
+ if(['warm','cover','learn','tip','dlg'].includes(st.t))inner=`<button class="btn" data-act="next">${st.t==='cover'?'Học từ mới':(st.t==='warm'?'Bắt đầu ôn':'Tiếp tục')}</button>`;
+ else if(st.t==='match')inner=st.done.length===st.ws.length?`<button class="btn" data-act="next">Tiếp tục</button>`:`<div class="hint">Chạm một từ, rồi chạm nghĩa của nó</div>`;
+ else if(st.t==='build')inner=`<button class="btn" data-act="check" ${st.picked.length?'':'disabled'}>Kiểm tra</button>`;
+ else if(st.t==='type')inner=`<button class="btn" data-act="check">Kiểm tra</button>`;
+ else inner=`<div class="hint">Chọn một đáp án</div>`;
+ return `<div class="abar"><div class="abar-in">${inner}</div></div>`;
+}
+function viewLesson(){
+ const st=L.steps[L.i];const pct=Math.round(L.i/L.steps.length*100);
+ return `<div class="lhead"><div class="lhead-in"><button class="xbtn" data-act="exit" aria-label="Dừng bài">${ICON.x}</button><div class="bar"><i style="width:${pct}%"></i></div>${L.combo>=3?`<span class="combo">${ui().combo}×${L.combo}</span>`:''}<span class="timer" id="timer">${fmt(Date.now()-L.start)}</span></div></div>
+ <main class="lbody">${stepView(st)}</main>${actionBar(st)}`;
+}
+
+function render(){
+ if(view==='home')root.innerHTML=viewHome();
+ else if(view==='words')root.innerHTML=viewWords();
+ else if(view==='lesson')root.innerHTML=viewLesson();
+ else if(view==='done')root.innerHTML=viewDone();
+}
+
+/* =================== ACTIONS =================== */
+const ACT={
+ start:a=>{sfx.tap();startLesson(a);window.scrollTo(0,0)},
+ review:()=>{sfx.tap();startReview();window.scrollTo(0,0)},
+ words:()=>{view='words';render();window.scrollTo(0,0)},
+ home:()=>{view='home';L=null;clearInterval(timerId);render();window.scrollTo(0,0)},
+ wf:a=>{W.f=+a;render()},
+ say:(a,b)=>say(a,b.dataset.slow?Math.max(.5,S.rate-.2):null),
+ script:a=>{S.script=a;save();useScript();render();say(a==='tw'?'帳戶':'账户')},
+ focus:a=>{S.focus=a;save();useScript();render()},
+ rate:a=>{S.rate=+a;save();render();say('利率')},
+ hv:a=>{S.hv=a==='1';save();render()},
+ sfx:a=>{S.sfx=a==='1';save();render();sfx.tap()},
+ reset:()=>{confirmReset=true;render()},
+ resetNo:()=>{confirmReset=false;render()},
+ resetYes:()=>{S={xp:0,streak:0,last:null,days:[],done:{},srs:{},rate:S.rate,sfx:S.sfx,hv:S.hv,script:S.script,focus:S.focus};save();confirmReset=false;render()},
+ exit:()=>{L.exit=true;render()},
+ exitNo:()=>{L.exit=false;render()},
+ exitYes:()=>ACT.home(),
+ next:()=>{L.fb=null;L.i++;if(L.i>=L.steps.length){finish();return}render();window.scrollTo(0,0);onStepEnter()},
+ pick:a=>{const st=L.steps[L.i];if(L.fb)return;const i=+a;st.chosen=i;grade(i===st.ans,st);render();
+  if(st.t==='mc')say(st.type==='fill'?sentText(st.w):st.w.h);else say(st.right[1])},
+ tpick:a=>{const st=L.steps[L.i];if(L.fb)return;st.picked.push(+a);sfx.tap();say(st.toks[+a]);render()},
+ unpick:a=>{const st=L.steps[L.i];if(L.fb)return;st.picked.splice(+a,1);render()},
+ check:()=>{const st=L.steps[L.i];if(L.fb)return;
+  if(st.t==='type'){const inp=document.getElementById('pyin');st.val=inp?inp.value.trim():'';if(!st.val){focusInput();return}
+   grade(nz(st.val)===nz(st.w.p),st);render();say(st.w.h);return}
+  const ans=st.picked.map(i=>st.toks[i]).join('');
+  grade(st.picked.length===st.toks.length&&(ans===st.toks.join('')||(st.w.ea||[]).includes(ans)),st);render();say(sentText(st.w))},
+ mL:a=>matchTap('L',a),mR:a=>matchTap('R',a),
+ tgpy:()=>{L.showPy=!L.showPy;render()},tgvn:()=>{L.showVn=!L.showVn;render()},
+ sayline:a=>{const st=L.steps[L.i];say(st.u.dlg.lines[+a][1],null,()=>hl(+a))},
+ playall:()=>{const st=L.steps[L.i];if(!TTS.ok)return;speechSynthesis.cancel();const ls=st.u.dlg.lines;ls.forEach((l,i)=>{const u=utter(l[1]);u.onstart=()=>hl(i);u.onend=()=>{if(i===ls.length-1)hl(-1)};speechSynthesis.speak(u)})}
+};
+function hl(i){document.querySelectorAll('.bub.speaking').forEach(b=>b.classList.remove('speaking'));const b=document.getElementById('bub'+i);if(b){b.classList.add('speaking');b.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+function matchTap(side,id){const st=L.steps[L.i];if(st.done.includes(id))return;st.bad=null;
+ if(side==='L')say(ALL.find(w=>w.id===id).h);
+ if(!st.sel||st.sel.s===side){st.sel={s:side,id};sfx.tap();render();return}
+ const other=st.sel.id;
+ if(other===id){st.done.push(id);st.sel=null;sfx.ok();L.xp+=2;if(lastXY)popHearts(lastXY.x,lastXY.y,7);if(side==='R')say(ALL.find(w=>w.id===id).h)}
+ else{st.bad=side==='L'?{L:id,R:other}:{L:other,R:id};st.sel=null;sfx.bad();setTimeout(()=>{if(st.bad){st.bad=null;if(view==='lesson')render()}},450)}
+ render();
+}
+let lastXY=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const r=b.getBoundingClientRect();lastXY=(e.clientX||e.clientY)?{x:e.clientX,y:e.clientY}:{x:r.left+r.width/2,y:r.top+r.height/2};const f=ACT[b.dataset.act];if(f)f(b.dataset.arg,b,e)});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||view!=='lesson'||!L)return;
+ if(e.target&&e.target.id==='pyin'&&!L.fb){e.preventDefault();const r=e.target.getBoundingClientRect();lastXY={x:r.left+r.width/2,y:r.top+r.height/2};ACT.check()}else if(L.fb&&e.target.tagName!=='BUTTON'){e.preventDefault();ACT.next()}});
+
+
+/* =================== THẢ TIM (hiệu ứng khi trả lời đúng) =================== */
+const FXL=document.getElementById('fxl');
+const noMotion=()=>!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const HEART='<svg viewBox="0 0 24 24"><path style="fill:COL" d="M12 21s-7.4-4.5-9.5-9.1C.9 8.5 2.9 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.7 0 5.7 4 4.1 7.4C19.4 16.5 12 21 12 21z"/></svg>';
+const STAR='<svg viewBox="0 0 24 24"><path style="fill:COL" d="M12 2l2.6 6.9 7.4.4-5.8 4.6 2 7.1L12 17l-6.2 4 2-7.1L2 9.3l7.4-.4z"/></svg>';
+const FXCOL=['var(--heart)','var(--heart-2)','var(--seal)','var(--gold)'];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function fxEl(html,cls,vars,ms){if(!FXL)return;const s=document.createElement('span');s.className=cls;s.innerHTML=html;
+ for(const k in vars)s.style.setProperty(k,vars[k]);FXL.appendChild(s);setTimeout(()=>s.remove(),ms+80)}
+function popHearts(x,y,n){if(noMotion())return;for(let i=0;i<n;i++){const ang=rnd(0,Math.PI*2),dist=rnd(40,110),sz=rnd(14,28),d=rnd(650,1000);
+ const shape=Math.random()<.75?HEART:STAR;
+ fxEl(shape.replace('COL',FXCOL[i%FXCOL.length]),'fh pop',{'--x':(x-sz/2)+'px','--y':(y-sz/2)+'px','--dx':Math.cos(ang)*dist+'px','--dy':(Math.sin(ang)*dist-30)+'px','--r':rnd(-60,60)+'deg','--s':sz+'px','--d':d+'ms'},d)}}
+function riseHearts(n){if(noMotion())return;const bx=innerWidth-56,by=innerHeight-140;
+ for(let i=0;i<n;i++){const sz=rnd(20,38),d=rnd(1300,2100),delay=i*rnd(60,110);
+  setTimeout(()=>fxEl(HEART.replace('COL',FXCOL[i%3]),'fh rise',{'--x':(bx+rnd(-18,18))+'px','--y':by+'px','--dx':rnd(-90,30)+'px','--h':rnd(260,Math.min(520,innerHeight*.7))+'px','--r':rnd(-30,30)+'deg','--s':sz+'px','--d':d+'ms'},d),delay)}}
+function floatText(x,y,t){if(noMotion())return;fxEl(t,'fxt',{'--x':x+'px','--y':(y-24)+'px','--d':'1000ms'},1000)}
+function comboStamp(n){if(noMotion())return;fxEl(`${ui().combo}<b>×${n}</b>`,'fxstamp',{'--d':'1400ms'},1400)}
+function celebrate(gain,combo){const p=lastXY||{x:innerWidth/2,y:innerHeight*.55};
+ popHearts(p.x,p.y,12);floatText(p.x,p.y,'+'+gain);
+ if(combo%5===0){riseHearts(18);comboStamp(combo);confetti();beep([784,988,1175,1568],.15,'sine',.07)}else riseHearts(combo>=3?9:5)}
+
+/* =================== CONFETTI (đồng xu + mảnh giấy đỏ) =================== */
+function confetti(){
+ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const c=document.getElementById('fx'),x=c.getContext('2d');const dpr=window.devicePixelRatio||1;
+ c.width=innerWidth*dpr;c.height=innerHeight*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+ const cs=getComputedStyle(document.documentElement);const cols=[cs.getPropertyValue('--gold').trim(),cs.getPropertyValue('--seal').trim(),cs.getPropertyValue('--jade').trim()];
+ const ps=Array.from({length:90},()=>({x:innerWidth/2+(Math.random()-.5)*80,y:innerHeight*.35,vx:(Math.random()-.5)*11,vy:-Math.random()*12-4,r:Math.random()*6+4,a:Math.random()*6,va:(Math.random()-.5)*.3,c:cols[Math.floor(Math.random()*3)],coin:Math.random()<.45}));
+ const t0=performance.now();
+ (function f(t){const el=t-t0;x.clearRect(0,0,innerWidth,innerHeight);
+  ps.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.globalAlpha=Math.max(0,1-el/2600);x.fillStyle=p.c;
+   if(p.coin){x.scale(Math.abs(Math.cos(p.a*2))+.15,1);x.beginPath();x.arc(0,0,p.r,0,7);x.fill()}else x.fillRect(-p.r/2,-p.r,p.r,p.r*2);x.restore()});
+  if(el<2600)requestAnimationFrame(f);else x.clearRect(0,0,innerWidth,innerHeight)})(t0);
+}
+
+useScript();
+render();
+</script>
