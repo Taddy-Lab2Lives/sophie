@@ -1,0 +1,9 @@
+{
+ "version": "1.5",
+ "name": "新 Tự cập nhật",
+ "date": "04/11/2026",
+ "notes": [
+  "App tự kiểm tra bản mới khi mở hoặc quay lại app",
+  "Có bản mới thì hiện thông báo, bấm \"Tải lại\" là dùng bản mới ngay"
+ ]
+}
