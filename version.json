@@ -1,9 +1,10 @@
 {
- "version": "1.5",
- "name": "新 Tự cập nhật",
- "date": "04/11/2026",
+ "version": "1.6",
+ "name": "匯 Bản tin ngoại hối",
+ "date": "22/11/2026",
  "notes": [
-  "App tự kiểm tra bản mới khi mở hoặc quay lại app",
-  "Có bản mới thì hiện thông báo, bấm \"Tải lại\" là dùng bản mới ngay"
+  "Bài 9 mới: 外匯週報 – 10 từ chọn từ bản tin ngoại hối tuần 16–20/11 (中心匯率, 創新高, 承壓, 回落, 流動性, 購匯, 鷹派, 殖利率, 賣壓, 可望)",
+  "Mẫu câu báo số liệu 由 A 升至 B, hội thoại đồng nghiệp điểm lại tuần trước",
+  "Bài mới tự hiện ở ô \"Bài hôm nay\""
  ]
 }
