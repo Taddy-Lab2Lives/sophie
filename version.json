@@ -1,10 +1,9 @@
 {
- "version": "1.6",
- "name": "匯 Bản tin ngoại hối",
- "date": "22/11/2026",
+ "version": "1.7",
+ "name": "簡 Câu nói dễ học",
+ "date": "27/11/2026",
  "notes": [
-  "Bài 9 mới: 外匯週報 – 10 từ chọn từ bản tin ngoại hối tuần 16–20/11 (中心匯率, 創新高, 承壓, 回落, 流動性, 購匯, 鷹派, 殖利率, 賣壓, 可望)",
-  "Mẫu câu báo số liệu 由 A 升至 B, hội thoại đồng nghiệp điểm lại tuần trước",
-  "Bài mới tự hiện ở ô \"Bài hôm nay\""
+  "每日一句 đổi sang 32 câu yêu thương đời thường, từ vựng HSK 2–4 (有你真好, 我想你了, 早點休息…)",
+  "Mỗi câu kèm một từ hay hoặc mẫu câu để học"
  ]
 }
